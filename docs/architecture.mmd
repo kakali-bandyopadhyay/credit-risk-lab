@@ -1,0 +1,13 @@
+flowchart LR
+  FRED[(FRED ICE BofA OAS<br/>by rating bucket)] --> P1[pipelines/fetch_fred.py]
+  GEN[pipelines/gen_synthetic.py<br/>issuers, base CDS quotes, book, CLO pool] --> P2[load_pg.py]
+  P1 --> P2 --> PG[(PostgreSQL<br/>bitemporal security, position,<br/>cds_curve, spread_history, run, risk_result)]
+  subgraph crl-service [crl-service – Spring Boot]
+    API[REST /api/v1] --> CDS[K1 CDS curve + CS01/JTD]
+    API --> CLO[K2 CLO waterfall]
+    API --> VAR[C2 VaR/ES + Kupiec + stresses]
+    CDS <--> R[(Redis read-through cache)]
+    VAR -- OAS-proxy shocks to CDS quotes --> CDS
+  end
+  PG <--> API
+  R -. miss .-> PG

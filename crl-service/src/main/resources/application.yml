@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: credit-risk-lab
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/credit_risk_lab}
+    username: ${DB_USER:credit_risk_lab}
+    password: ${DB_PASSWORD:credit_risk_lab}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -1,0 +1,9 @@
+.env
+runs/
+*.db
+target/
+.m2repo/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
