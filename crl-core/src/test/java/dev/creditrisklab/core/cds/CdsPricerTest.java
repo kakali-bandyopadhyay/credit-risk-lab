@@ -1,6 +1,7 @@
 package dev.creditrisklab.core.cds;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -99,6 +100,18 @@ class CdsPricerTest {
         assertEquals(-buyerJtd, PRICER.jtd(base, SELLER_5Y), 1e-6,
                 "seller JTD is the buyer's negative");
         assertTrue(buyerJtd > 0.0, "a buyer is owed the loss given default");
+    }
+
+    @Test
+    void rejectsPositionBeyondTheLastTenor() {
+        HazardCurve curve = PRICER.curve(quotes(50, 70, 90)); // 1Y, 3Y, 5Y
+        CdsPosition beyond = new CdsPosition(CdsSide.BUYER, NOTIONAL, COUPON_100_BP, 7.25);
+
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> PRICER.mtm(curve, beyond));
+        assertTrue(thrown.getMessage().contains("7.25"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("5.0"), thrown.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> PRICER.jtd(curve, beyond));
     }
 
     private static List<CdsQuote> quotes(double... spreadsBp) {

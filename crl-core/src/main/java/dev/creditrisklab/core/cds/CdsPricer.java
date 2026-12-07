@@ -91,6 +91,10 @@ public final class CdsPricer {
     public double mtm(HazardCurve curve, CdsPosition position) {
         requireCurve(curve);
         requirePosition(position);
+        if (position.tenorYears() > curve.maturity()) {
+            throw new IllegalArgumentException("position tenor " + position.tenorYears()
+                    + " is beyond the curve's last tenor " + curve.maturity());
+        }
         double tenor = position.tenorYears();
         return position.side().sign() * position.notional()
                 * (parSpread(curve, tenor) - position.couponDecimal())

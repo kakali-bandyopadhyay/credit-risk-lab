@@ -1,6 +1,8 @@
 package dev.creditrisklab.core.cds;
 
+import dev.creditrisklab.core.math.Bisection;
 import dev.creditrisklab.core.math.Brent;
+import dev.creditrisklab.core.math.FallbackRootFinder;
 import dev.creditrisklab.core.math.RootFinder;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,6 +23,9 @@ import java.util.function.DoubleUnaryOperator;
  * negative forward hazard ({@link HazardOutOfRangeException.Side#LOW}); if {@code f(5) < 0}
  * it needs more than the hazard cap ({@link HazardOutOfRangeException.Side#HIGH}). Both
  * cases raise {@link HazardOutOfRangeException} carrying {@code (tenor, side, f(0), f(5))}.</p>
+ *
+ * <p>The default solver is Brent, with bisection as the fallback when Brent's iteration
+ * budget runs out.</p>
  */
 public final class CdsBootstrapper {
 
@@ -29,9 +34,9 @@ public final class CdsBootstrapper {
 
     private final RootFinder rootFinder;
 
-    /** Bootstrapper using Brent's method. */
+    /** Bootstrapper using Brent's method, with bisection as the fallback. */
     public CdsBootstrapper() {
-        this(new Brent());
+        this(new FallbackRootFinder(new Brent(), new Bisection()));
     }
 
     /**

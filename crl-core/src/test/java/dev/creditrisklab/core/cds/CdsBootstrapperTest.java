@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.creditrisklab.core.math.Bisection;
+import dev.creditrisklab.core.math.Brent;
+import dev.creditrisklab.core.math.FallbackRootFinder;
+import dev.creditrisklab.core.math.NonConvergenceException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -120,6 +124,39 @@ class CdsBootstrapperTest {
         assertEquals(FIXTURE.value("C7b", "error_bp", 3.0), thrown.fAtCap() * 1e4, 1e-6,
                 "C7b 3Y error in bp at lambda = 5");
         assertTrue(thrown.fAtCap() < 0.0, "HIGH means f(5) is negative");
+    }
+
+    @Test
+    void fallsBackToBisectionWhenBrentGivesUp() {
+        List<CdsQuote> quotes = quotes(50, 70, 90, 100, 110);
+        CdsBootstrapper bootstrapper = new CdsBootstrapper(
+                new FallbackRootFinder(new Brent(1), new Bisection()));
+
+        HazardCurve curve = bootstrapper.bootstrap(quotes, RATE, RECOVERY);
+        double[] hazards = curve.hazards();
+        for (int i = 0; i < TENORS.length; i++) {
+            double tenor = TENORS[i];
+            assertEquals(FIXTURE.value("C2", "lambda", tenor), hazards[i],
+                    FIXTURE.tolerance("C2", "lambda", tenor), "C2 lambda " + label(tenor));
+        }
+    }
+
+    @Test
+    void throwsWhenBothSolversGiveUp() {
+        List<CdsQuote> quotes = quotes(50, 70, 90, 100, 110);
+        CdsBootstrapper bootstrapper = new CdsBootstrapper(
+                new FallbackRootFinder(new Brent(1), new Bisection(1)));
+
+        assertThrows(NonConvergenceException.class,
+                () -> bootstrapper.bootstrap(quotes, RATE, RECOVERY));
+    }
+
+    @Test
+    void rejectsDuplicateTenor() {
+        List<CdsQuote> quotes = List.of(new CdsQuote(5.0, 0.009), new CdsQuote(5.0, 0.01));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> BOOTSTRAPPER.bootstrap(quotes, RATE, RECOVERY));
     }
 
     private static List<CdsQuote> quotes(double... spreadsBp) {
