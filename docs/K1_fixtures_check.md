@@ -70,6 +70,6 @@ The λ cells hold the bootstrap solution; every other cell is a live formula. Th
 - `exception` rows carry the text `LOW` / `HIGH` and an empty tolerance (C6 at 3Y, C7b at 3Y).
 - `survival` rows are the guide's 'Q at each tenor' for C2; §5's CdsLegsTest only needs the C1 rows.
 
-## Still open for S1
+## S1 Java (section 5)
 
-Section 5 (Java) is not started: `RootFinder`/`Bisection`/`Brent`, `CdsQuote`, `HazardCurve`, `CdsLegs`, `RootFinderTest`, `CdsLegsTest` are pending until the Codex S0 repo setup is confirmed, then `.\mvnw.cmd -q -pl crl-core test`.
+Implemented in `crl-core`: `math.RootFinder` + `NoBracketException` + `NonConvergenceException`, `math.Bisection`, `math.Brent` (both take an optional iteration budget and raise `NonConvergenceException` instead of returning a stale guess), `cds.CdsQuote`, `cds.HazardCurve`, `cds.CdsLegs`; tests `RootFinderTest` (6), `CdsLegsTest` (4, reading the C1 rows of this CSV through the Maven test resources) and `HazardCurveTest` (6). `mvnw -q -pl crl-core test` exits 0 with 16 tests, 0 failures; the Java C1 legs match the sheet to 3.3e-16, well inside the 1e-10 tolerance.

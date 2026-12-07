@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion><parent><groupId>dev.creditrisklab</groupId><artifactId>credit-risk-lab</artifactId><version>0.1.0-SNAPSHOT</version></parent>
-  <artifactId>crl-core</artifactId><name>Credit Risk Lab Core</name>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>dev.creditrisklab</groupId>
+    <artifactId>credit-risk-lab</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>crl-core</artifactId>
+  <name>Credit Risk Lab Core</name>
+
+  <properties>
+    <junit.version>5.14.4</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <!-- K1 oracle: one copy, read straight from the repository fixtures folder
+           (W:\Projects\credit-risk-lab\fixtures\k1_expected.csv). -->
+      <testResource>
+        <directory>${project.basedir}/../fixtures</directory>
+        <includes>
+          <include>k1_expected.csv</include>
+        </includes>
+      </testResource>
+    </testResources>
+  </build>
 </project>
