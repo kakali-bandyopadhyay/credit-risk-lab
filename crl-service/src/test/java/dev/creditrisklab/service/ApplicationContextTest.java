@@ -42,6 +42,9 @@ class ApplicationContextTest {
         Integer appliedV1 = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success = true", Integer.class);
         assertThat(appliedV1).isEqualTo(1);
+        Integer appliedV2 = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM flyway_schema_history WHERE version = '2' AND success = true", Integer.class);
+        assertThat(appliedV2).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT to_regclass('public.risk_result') IS NOT NULL", Boolean.class)).isTrue();
     }
 }

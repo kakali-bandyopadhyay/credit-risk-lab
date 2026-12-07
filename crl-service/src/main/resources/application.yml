@@ -11,6 +11,9 @@ spring:
       port: ${REDIS_PORT:6379}
   flyway:
     enabled: true
+springdoc:
+  swagger-ui:
+    path: /swagger-ui
 management:
   endpoints:
     web:
@@ -20,3 +23,11 @@ management:
     health:
       probes:
         enabled: true
+crl:
+  runs:
+    workers: ${RUN_WORKERS:4}
+    queue: ${RUN_QUEUE_CAPACITY:16}
+    heartbeat: ${RUN_HEARTBEAT:30s}
+    stale: ${RUN_STALE:2m}
+    max-queue-wait: ${RUN_MAX_QUEUE_WAIT:10m}
+    max-runtime: ${RUN_MAX_RUNTIME:30m}

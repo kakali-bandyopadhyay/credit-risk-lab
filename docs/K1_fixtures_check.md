@@ -76,4 +76,10 @@ Implemented in `crl-core`: `math.RootFinder` + `NoBracketException` + `NonConver
 
 ## S2 Java (section 5 K1)
 
-`cds.CdsBootstrapper` (Brent on [0, 5], one ascending pass - later buckets cannot move earlier tenors), `cds.HazardOutOfRangeException(tenor, side, f(0), f(5))`, `cds.CdsSide`, `cds.CdsPosition` and `cds.CdsPricer` (MTM, RPV01, parallel and bucketed CS01 by full revaluation, JTD). Oracle tests C2, C3, C4, C5, C6, C7a and C7b from this CSV, plus the spec's at-par CS01, sign-by-side, bucketed-additivity and JTD properties. `mvnw -q -pl crl-core test` exits 0 with 27 tests, 0 failures.
+`cds.CdsBootstrapper` (one ascending pass - later buckets cannot move earlier tenors), `cds.HazardOutOfRangeException(tenor, side, f(0), f(5))`, `cds.CdsSide`, `cds.CdsPosition` and `cds.CdsPricer` (MTM, RPV01, parallel and bucketed CS01 by full revaluation, JTD). Oracle tests C2, C3, C4, C5, C6, C7a and C7b from this CSV, plus the spec's at-par CS01, sign-by-side, bucketed-additivity and JTD properties.
+
+Solver: `new CdsBootstrapper()` runs `FallbackRootFinder(Brent, Bisection)` - only a `NonConvergenceException` from Brent hands over to bisection, so a missing bracket still raises `NoBracketException`. Maturities past the last quote tenor are rejected by `CdsPricer.mtm` (`IllegalArgumentException`) rather than priced on the flat-extrapolated bucket; `jtd` and both CS01 measures go through `mtm` and inherit the check.
+
+A 5Y position has exactly zero CS01 in the 7Y and 10Y buckets because lambda 4 and lambda 5 live on (5, 7] and (7, 10]; changing them cannot move a survival probability at or below 5Y.
+
+`mvnw -q -pl crl-core test` exits 0 with 31 tests, 0 failures.

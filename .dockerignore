@@ -3,3 +3,4 @@
 **/target
 **/.venv
 **/__pycache__
+!crl-service/target/crl-service-0.1.0-SNAPSHOT.jar

@@ -1,5 +1,6 @@
 .env
-runs/
+/runs/
+/data/
 *.db
 target/
 .m2repo/
@@ -7,3 +8,4 @@ target/
 __pycache__/
 .pytest_cache/
 *.py[cod]
+/.tmp/
