@@ -73,3 +73,7 @@ The λ cells hold the bootstrap solution; every other cell is a live formula. Th
 ## S1 Java (section 5)
 
 Implemented in `crl-core`: `math.RootFinder` + `NoBracketException` + `NonConvergenceException`, `math.Bisection`, `math.Brent` (both take an optional iteration budget and raise `NonConvergenceException` instead of returning a stale guess), `cds.CdsQuote`, `cds.HazardCurve`, `cds.CdsLegs`; tests `RootFinderTest` (6), `CdsLegsTest` (4, reading the C1 rows of this CSV through the Maven test resources) and `HazardCurveTest` (6). `mvnw -q -pl crl-core test` exits 0 with 16 tests, 0 failures; the Java C1 legs match the sheet to 3.3e-16, well inside the 1e-10 tolerance.
+
+## S2 Java (section 5 K1)
+
+`cds.CdsBootstrapper` (Brent on [0, 5], one ascending pass - later buckets cannot move earlier tenors), `cds.HazardOutOfRangeException(tenor, side, f(0), f(5))`, `cds.CdsSide`, `cds.CdsPosition` and `cds.CdsPricer` (MTM, RPV01, parallel and bucketed CS01 by full revaluation, JTD). Oracle tests C2, C3, C4, C5, C6, C7a and C7b from this CSV, plus the spec's at-par CS01, sign-by-side, bucketed-additivity and JTD properties. `mvnw -q -pl crl-core test` exits 0 with 27 tests, 0 failures.
