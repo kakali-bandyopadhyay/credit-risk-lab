@@ -81,6 +81,7 @@ public class RunService {
     public Submission submit(String kind, JsonNode request, boolean retry) {
         RunHandler handler = handlers.get(kind);
         if (handler == null) throw new RunNotImplementedException(kind);
+        handler.validate(request);
         String canonical = canonical(kind, request);
         String id = sha256(canonical);
         RunRow existing = find(id);

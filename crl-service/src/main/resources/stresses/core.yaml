@@ -1,0 +1,11 @@
+scenarios:
+  - id: IG100_HY300
+    type: bucket_shift
+    IG: 100
+    HY: 300
+  - id: DECOMP_IG25_HY250
+    type: bucket_shift
+    IG: 25
+    HY: 250
+  - id: DEFAULT_LARGEST_JTD_LOSS
+    type: largest_jtd_default

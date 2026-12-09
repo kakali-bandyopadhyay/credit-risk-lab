@@ -36,4 +36,5 @@ class BaseCurveGuardTest {
         assertThat(curveCount).isEqualTo(125);
         assertThat(maximum).isLessThan(5.0);
     }
+
 }

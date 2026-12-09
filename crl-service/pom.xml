@@ -19,6 +19,7 @@
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
     <dependency><groupId>org.springdoc</groupId><artifactId>springdoc-openapi-starter-webmvc-ui</artifactId><version>${springdoc.version}</version></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
+    <dependency><groupId>org.apache.commons</groupId><artifactId>commons-math3</artifactId><version>3.6.1</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><version>${testcontainers.version}</version><scope>test</scope></dependency>
@@ -29,6 +30,8 @@
     <testResources>
       <testResource><directory>src/test/resources</directory></testResource>
       <testResource><directory>${project.basedir}/../fixtures</directory><includes><include>k1_expected.csv</include></includes></testResource>
+      <testResource><directory>${project.basedir}/../data/fred</directory><targetPath>data/fred</targetPath><includes><include>*.csv</include></includes></testResource>
+      <testResource><directory>${project.basedir}/../data/synthetic</directory><targetPath>data/synthetic</targetPath><includes><include>issuer.csv</include><include>security.csv</include><include>cds_quote.csv</include><include>position.csv</include></includes></testResource>
     </testResources>
     <plugins>
     <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId><version>${project.parent.version}</version><executions><execution><goals><goal>repackage</goal></goals></execution></executions></plugin>

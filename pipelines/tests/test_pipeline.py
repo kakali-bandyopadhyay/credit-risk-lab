@@ -10,6 +10,7 @@ import psycopg
 import pytest
 
 from pipelines import fetch_fred, gen_synthetic, load_pg
+from pipelines.crosscheck_kupiec import crosscheck, expected_shortfall, read_losses, tail_count, value_at_risk
 
 ROOT = Path(__file__).parent
 SERIES = fetch_fred.SERIES
@@ -129,6 +130,31 @@ def test_loader_builds_safe_copy_payloads(tmp_path):
     copied = [line.split(",") for line in spread_cursor.copy_context.payload.splitlines()]
     assert len(copied) == 6
     assert copied[0] == [next(iter(SERIES)), "2026-12-04", "75"]
+
+
+def test_independent_kupiec_crosscheck_recomputes_rolling_var_from_losses():
+    losses = [float(i) for i in range(500)] + [100.0] * 250
+    result = crosscheck(losses)
+    assert tail_count(500, .99) == 5
+    assert tail_count(500, .975) == 13
+    assert value_at_risk(losses[-750:-250], .99) == 495.0
+    assert expected_shortfall(losses[-750:-250], .975) == pytest.approx(493.0)
+    assert result["VaR_99"] == 495.0
+    assert result["ES_975"] == pytest.approx(493.0)
+    assert result["ES_99"] == 497.0
+    assert result["exceptions"] == 0
+    assert result["LR"] == pytest.approx(5.025167926750726)
+    assert 0 < result["p_value"] < 1
+
+
+def test_committed_full_book_export_matches_independent_python_oracle():
+    fixtures = Path(__file__).with_name("fixtures")
+    expected = json.loads((fixtures / "c2_backtest_expected.json").read_text(encoding="utf-8"))
+    losses = read_losses(fixtures / "c2_backtest_export.csv")
+    assert len(losses) == 750
+    actual = crosscheck(losses)
+    for key, wanted in expected.items():
+        assert abs(actual[key] - wanted) <= 1e-8, key
 
 
 @pytest.mark.skipif(not os.environ.get("DB_URL"), reason="DB_URL is not set")
