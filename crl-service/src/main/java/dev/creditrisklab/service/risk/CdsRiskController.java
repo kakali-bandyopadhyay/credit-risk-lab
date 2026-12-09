@@ -5,6 +5,7 @@ import dev.creditrisklab.core.cds.CdsPricer;
 import dev.creditrisklab.core.cds.CdsSide;
 import dev.creditrisklab.core.cds.HazardCurve;
 import dev.creditrisklab.service.curve.CurveService;
+import dev.creditrisklab.service.config.BookCurrency;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @RequestMapping("/api/v1/risk/cds")
 public class CdsRiskController {
     private final CurveService curves;
-    public CdsRiskController(CurveService curves) { this.curves = curves; }
+    private final BookCurrency currency;
+    public CdsRiskController(CurveService curves, BookCurrency currency) { this.curves = curves; this.currency = currency; }
 
     @PostMapping
     @ResponseStatus(HttpStatus.OK)
@@ -47,10 +49,13 @@ public class CdsRiskController {
             CdsSide side = position.side() == CdsRiskRequest.Side.BUYER ? CdsSide.BUYER : CdsSide.SELLER;
             CdsPosition cds = new CdsPosition(side, position.notional().doubleValue(),
                     position.couponBp().movePointLeft(4).doubleValue(), position.tenorYears().doubleValue());
-            return new CdsRiskResponse.PositionRisk(position.positionId(), pricer.mtm(curve, cds),
-                    pricer.rpv01(curve, cds.tenorYears()), pricer.parSpread(curve, cds.tenorYears()),
-                    pricer.cs01Parallel(input.quotes(), cds), pricer.cs01Bucketed(input.quotes(), cds),
-                    pricer.jtd(curve, cds));
+            return new CdsRiskResponse.PositionRisk(position.positionId(),
+                    new CdsRiskResponse.UnitValue(pricer.mtm(curve, cds), currency.code()),
+                    new CdsRiskResponse.UnitValue(pricer.rpv01(curve, cds.tenorYears()), "annuity_factor"),
+                    new CdsRiskResponse.UnitValue(pricer.parSpread(curve, cds.tenorYears()), "decimal_rate"),
+                    new CdsRiskResponse.UnitValue(pricer.cs01Parallel(input.quotes(), cds), currency.perBasisPoint()),
+                    new CdsRiskResponse.UnitMap(currency.perBasisPoint(), pricer.cs01Bucketed(input.quotes(), cds)),
+                    new CdsRiskResponse.UnitValue(pricer.jtd(curve, cds), currency.code()));
         }).toList();
         return new CdsRiskResponse(results);
     }

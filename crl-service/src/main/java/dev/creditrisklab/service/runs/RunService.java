@@ -30,6 +30,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import dev.creditrisklab.service.config.BookCurrency;
 
 import static dev.creditrisklab.service.runs.RunModels.*;
 
@@ -40,6 +41,7 @@ public class RunService {
     private final JsonMapper mapper;
     private final TransactionTemplate transaction;
     private final Map<String, RunHandler> handlers;
+    private final BookCurrency currency;
     private final ThreadPoolExecutor executor;
     private final Semaphore permits;
     private final java.util.concurrent.ScheduledExecutorService heartbeatExecutor = Executors.newScheduledThreadPool(1, Thread.ofVirtual().name("run-lease-", 0).factory());
@@ -52,13 +54,14 @@ public class RunService {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public RunService(JdbcClient jdbc, JsonMapper mapper, TransactionTemplate transaction, List<RunHandler> runHandlers,
+            BookCurrency currency,
             @Value("${crl.runs.workers:4}") int workers,
             @Value("${crl.runs.queue:16}") int queueCapacity,
             @Value("${crl.runs.heartbeat:30s}") Duration heartbeatPeriod,
             @Value("${crl.runs.stale:2m}") Duration staleAfter,
             @Value("${crl.runs.max-queue-wait:10m}") Duration queueTimeout,
             @Value("${crl.runs.max-runtime:30m}") Duration runtimeTimeout) {
-        this.jdbc = jdbc; this.mapper = mapper; this.transaction = transaction;
+        this.jdbc = jdbc; this.mapper = mapper; this.transaction = transaction; this.currency = currency;
         this.handlers = runHandlers.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
                 RunHandler::kind, Function.identity()));
         if (workers < 1 || queueCapacity < 0) throw new IllegalArgumentException("invalid run executor sizing");
@@ -197,9 +200,14 @@ public class RunService {
                         .param("id", id).param("attempt", attempt).update();
                 if (updated == 0) throw new FencedOutException();
                 for (RunResult result : results) {
-                    jdbc.sql("INSERT INTO risk_result (run_id, attempt, position_id, measure, bucket, value) VALUES (:id, :attempt, :position, :measure, :bucket, :value)")
+                    String expectedUnit = MeasureUnits.unitFor(result.measure(), currency);
+                    if (!expectedUnit.equals(result.unit()) || !MeasureUnits.isKnownUnit(result.unit(), currency)) {
+                        throw new IllegalArgumentException("invalid unit for measure " + result.measure() + ": " + result.unit());
+                    }
+                    jdbc.sql("INSERT INTO risk_result (run_id, attempt, position_id, measure, bucket, value, unit) VALUES (:id, :attempt, :position, :measure, :bucket, :value, :unit)")
                             .param("id", id).param("attempt", attempt).param("position", result.positionId())
-                            .param("measure", result.measure()).param("bucket", result.bucket()).param("value", result.value()).update();
+                            .param("measure", result.measure()).param("bucket", result.bucket()).param("value", result.value())
+                            .param("unit", result.unit()).update();
                 }
             });
             return true;
@@ -276,11 +284,11 @@ public class RunService {
         boolean stale = "RUNNING".equals(row.status()) && isStale(row.heartbeatAt());
         List<RunResult> results = null;
         if ("SUCCEEDED".equals(row.status())) {
-            results = jdbc.sql("SELECT rr.position_id, rr.measure, rr.bucket, rr.value FROM risk_result rr JOIN run r ON rr.run_id = r.run_id AND rr.attempt = r.attempt WHERE r.run_id = :id AND r.status = 'SUCCEEDED' ORDER BY rr.position_id, rr.measure, rr.bucket")
-                    .param("id", row.id()).query((rs, n) -> new RunResult(rs.getString(1), rs.getString(2), rs.getString(3), rs.getDouble(4))).list();
+            results = jdbc.sql("SELECT rr.position_id, rr.measure, rr.bucket, rr.value, rr.unit FROM risk_result rr JOIN run r ON rr.run_id = r.run_id AND rr.attempt = r.attempt WHERE r.run_id = :id AND r.status = 'SUCCEEDED' ORDER BY rr.position_id, rr.measure, rr.bucket")
+                    .param("id", row.id()).query((rs, n) -> new RunResult(rs.getString(1), rs.getString(2), rs.getString(3), rs.getDouble(4), rs.getString(5))).list();
         }
         boolean isQueued = "RUNNING".equals(row.status()) && row.execStartedAt() == null;
-        return new RunView(row.id(), row.kind(), row.status(), row.attempt(), isQueued, stale,
+        return new RunView(row.id(), row.kind(), row.status(), new CountValue(row.attempt(), "count"), isQueued, stale,
                 row.startedAt(), row.execStartedAt(), row.finishedAt(), results,
                 row.error() == null ? null : readJson(row.error()));
     }

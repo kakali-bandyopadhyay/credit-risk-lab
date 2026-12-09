@@ -177,7 +177,8 @@ class RunLifecycleIntegrationTest {
         });
         mvc.perform(post("/api/v1/var/runs").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"key\":\"lease-queued\",\"mode\":\"block\"}")).andExpect(status().isAccepted());
-        mvc.perform(get(location)).andExpect(jsonPath("$.attempt").value(1)).andExpect(jsonPath("$.queued").value(true));
+        mvc.perform(get(location)).andExpect(jsonPath("$.attempt.value").value(1))
+                .andExpect(jsonPath("$.attempt.unit").value("count")).andExpect(jsonPath("$.queued").value(true));
         varHandler.releaseAll(); varHandler.release("lease-queued");
     }
 
@@ -223,7 +224,8 @@ class RunLifecycleIntegrationTest {
                 assertThat(jdbc.queryForObject("SELECT status FROM run WHERE canonical_input::text LIKE '%long-live%'", String.class)).isEqualTo("RUNNING"));
         mvc.perform(post("/api/v1/var/runs").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isAccepted());
-        mvc.perform(get(location)).andExpect(jsonPath("$.attempt").value(1));
+        mvc.perform(get(location)).andExpect(jsonPath("$.attempt.value").value(1))
+                .andExpect(jsonPath("$.attempt.unit").value("count"));
         await().atMost(Duration.ofSeconds(12)).pollInterval(Duration.ofMillis(50)).untilAsserted(() ->
                 mvc.perform(get(location)).andExpect(jsonPath("$.status").value("SUCCEEDED")));
     }
@@ -244,7 +246,8 @@ class RunLifecycleIntegrationTest {
         String successLocation = successful.getHeader("Location");
         await().atMost(Duration.ofSeconds(3)).untilAsserted(() -> mvc.perform(get(successLocation))
                 .andExpect(jsonPath("$.status").value("SUCCEEDED")));
-        postRun("/api/v1/var/runs?retry=true", success).andExpect(status().isOk()).andExpect(jsonPath("$.attempt").value(1));
+        postRun("/api/v1/var/runs?retry=true", success).andExpect(status().isOk())
+                .andExpect(jsonPath("$.attempt.value").value(1)).andExpect(jsonPath("$.attempt.unit").value("count"));
         assertThat(varHandler.calls("retry-success")).isEqualTo(1);
 
         String running = "{\"key\":\"retry-running\",\"mode\":\"block\"}";
@@ -263,7 +266,7 @@ class RunLifecycleIntegrationTest {
         postRun("/api/v1/var/runs?retry=true", failed).andExpect(status().isAccepted());
         await().atMost(Duration.ofSeconds(3)).untilAsserted(() -> mvc.perform(get(failedResp.getHeader("Location")))
                 .andExpect(jsonPath("$.status").value("SUCCEEDED"))
-                .andExpect(jsonPath("$.attempt").value(2)));
+                .andExpect(jsonPath("$.attempt.value").value(2)).andExpect(jsonPath("$.attempt.unit").value("count")));
     }
 
     @Test @Order(14)
@@ -317,8 +320,10 @@ class RunLifecycleIntegrationTest {
         var response = mvc.perform(post("/api/v1/risk/cds").contentType(MediaType.APPLICATION_JSON).content(risk))
                 .andExpect(status().isOk()).andReturn().getResponse();
         var position = tools.jackson.databind.json.JsonMapper.builder().build().readTree(response.getContentAsString()).path("positions").get(0);
-        assertRelative(fixture("v"), position.path("mtm").asDouble());
-        assertRelative(fixture("cs01"), position.path("cs01Parallel").asDouble());
+        assertRelative(fixture("v"), position.path("mtm").path("value").asDouble());
+        assertRelative(fixture("cs01"), position.path("cs01Parallel").path("value").asDouble());
+        assertThat(position.path("mtm").path("unit").asText()).isEqualTo("USD");
+        assertThat(position.path("cs01Parallel").path("unit").asText()).isEqualTo("USD/bp");
         assertThat(position.path("positionId").asText()).isEqualTo("C4");
     }
 
@@ -358,7 +363,10 @@ class RunLifecycleIntegrationTest {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/runs/{runId}'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/curves'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/risk/cds'].post").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/risk/cds'].post").exists())
+                .andExpect(jsonPath("$.components.schemas.RunResult.properties.unit").exists())
+                .andExpect(jsonPath("$.components.schemas.UnitValue.properties.unit").exists())
+                .andExpect(jsonPath("$.components.schemas.UnitValues.properties.unit").exists());
     }
 
     @Test @Order(22)

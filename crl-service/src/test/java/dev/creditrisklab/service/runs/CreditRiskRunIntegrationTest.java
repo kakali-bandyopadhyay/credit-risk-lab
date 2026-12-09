@@ -20,6 +20,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.json.JsonMapper;
+import dev.creditrisklab.service.config.BookCurrency;
 
 /** Small deterministic PostgreSQL book tests exercise async persistence and error fencing. */
 @Testcontainers
@@ -37,7 +38,8 @@ class CreditRiskRunIntegrationTest {
 
     @BeforeAll static void migrate() {
         var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .placeholders(Map.of("bookCurrency", "USD")).load().migrate();
         jdbc = JdbcClient.create(dataSource);
         template = new JdbcTemplate(dataSource);
         transaction = new TransactionTemplate(new JdbcTransactionManager(dataSource));
@@ -56,6 +58,7 @@ class CreditRiskRunIntegrationTest {
             assertThat(accepted.accepted()).isTrue();
             RunModels.RunView done = await(service, accepted.view().runId());
             assertThat(done.status()).isEqualTo("SUCCEEDED");
+            assertThat(done.results()).allSatisfy(r -> assertThat(r.unit()).isEqualTo(MeasureUnits.unitFor(r.measure(), new BookCurrency("USD"))));
             assertThat(done.results()).extracting(RunModels.RunResult::measure)
                     .contains("VAR_99", "ES_975", "ES_99", "VAR_99_SENS", "ES_975_SENS", "PNL_GAP_MAX",
                             "PNL_GAP_RMS", "BACKTEST_EXCEPTIONS", "KUPIEC_LR", "KUPIEC_PVALUE", "TRAFFIC_LIGHT", "MAX_HAZARD");
@@ -99,10 +102,11 @@ class CreditRiskRunIntegrationTest {
             var accepted = service.submit("stress", mapper.readTree("{\"asOf\":\"2026-12-03\",\"book\":\"TEST\"}"), false);
             var done = await(service, accepted.view().runId());
             assertThat(done.status()).isEqualTo("SUCCEEDED");
+            assertThat(done.results()).allSatisfy(r -> assertThat(r.unit()).isEqualTo(MeasureUnits.unitFor(r.measure(), new BookCurrency("USD"))));
             assertThat(done.results().stream().filter(r -> r.measure().equals("STRESS_PNL")))
                     .extracting(RunModels.RunResult::bucket)
                     .containsExactlyInAnyOrder("IG100_HY300", "DECOMP_IG25_HY250", "DEFAULT_LARGEST_JTD_LOSS");
-            assertThat(new CreditRiskRunEngine(jdbc).defaultName(AS_OF, "TEST")).isNotBlank();
+            assertThat(new CreditRiskRunEngine(jdbc, new BookCurrency("USD")).defaultName(AS_OF, "TEST")).isNotBlank();
         } finally { service.shutdown(); }
     }
 
@@ -147,9 +151,10 @@ class CreditRiskRunIntegrationTest {
     }
 
     private static RunService service(int workers, Duration maxRuntime) {
-        var varHandler = new VarRunHandler(mapper, jdbc);
-        var stressHandler = new StressRunHandler(mapper, jdbc);
-        return new RunService(jdbc, mapper, transaction, List.of(varHandler, stressHandler), workers, 16,
+        var currency = new BookCurrency("USD");
+        var varHandler = new VarRunHandler(mapper, jdbc, currency);
+        var stressHandler = new StressRunHandler(mapper, jdbc, currency);
+        return new RunService(jdbc, mapper, transaction, List.of(varHandler, stressHandler), currency, workers, 16,
                 Duration.ofSeconds(1), Duration.ofSeconds(30), Duration.ofSeconds(20), maxRuntime);
     }
 

@@ -63,6 +63,6 @@ public final class ControlledRunHandler implements RunHandler {
         }
         if (!mode.startsWith("ignore-cancel-")) cancellationToken.throwIfCancelled();
         double value = call;
-        return List.of(new RunResult(key, "TEST", "ALL", value));
+        return List.of(new RunResult(key, "VAR_99", "ALL", value, "USD"));
     }
 }

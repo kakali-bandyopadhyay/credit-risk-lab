@@ -127,8 +127,11 @@ public class CurveService {
                 spreads.add(new BigDecimal(q.path("spread_bp").asText()).doubleValue());
             }
             return new CurveResponse(rs.getString("curve_id"), rs.getString("model_version"),
-                    rs.getObject("as_of", LocalDate.class), tenors, spreads,
-                    doubles(json(rs.getString("hazard_rates"))), doubles(json(rs.getString("survival"))),
+                    rs.getObject("as_of", LocalDate.class),
+                    new CurveResponse.UnitValues("years", tenors),
+                    new CurveResponse.UnitValues("bp", spreads),
+                    new CurveResponse.UnitValues("per_year", doubles(json(rs.getString("hazard_rates")))),
+                    new CurveResponse.UnitValues("probability", doubles(json(rs.getString("survival")))),
                     rs.getTimestamp("created_at").toInstant());
         }).single();
     }

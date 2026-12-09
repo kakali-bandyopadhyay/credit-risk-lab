@@ -7,11 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
+import dev.creditrisklab.service.config.BookCurrency;
 
 class RunHandlerValidationTest {
     private final JsonMapper mapper = JsonMapper.builder().build();
-    private final VarRunHandler var = new VarRunHandler(mapper, null);
-    private final StressRunHandler stress = new StressRunHandler(mapper, null);
+    private final VarRunHandler var = new VarRunHandler(mapper, null, new BookCurrency("USD"));
+    private final StressRunHandler stress = new StressRunHandler(mapper, null, new BookCurrency("USD"));
 
     @Test
     void acceptsVarDefaultsAndBounds() throws Exception {

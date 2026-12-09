@@ -3,6 +3,7 @@ package dev.creditrisklab.service.runs;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import dev.creditrisklab.service.config.BookCurrency;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,7 +18,7 @@ public final class StressRunHandler implements RunHandler {
     private final JsonMapper mapper;
     private final CreditRiskRunEngine engine;
 
-    public StressRunHandler(JsonMapper mapper, JdbcClient jdbc) { this.mapper = mapper; this.engine = new CreditRiskRunEngine(jdbc); }
+    public StressRunHandler(JsonMapper mapper, JdbcClient jdbc, BookCurrency currency) { this.mapper = mapper; this.engine = new CreditRiskRunEngine(jdbc, currency); }
     @Override public String kind() { return "stress"; }
 
     @Override public void validate(JsonNode request) {

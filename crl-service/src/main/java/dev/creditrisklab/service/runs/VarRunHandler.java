@@ -2,6 +2,7 @@ package dev.creditrisklab.service.runs;
 
 import java.time.LocalDate;
 import java.util.List;
+import dev.creditrisklab.service.config.BookCurrency;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,9 +16,9 @@ public final class VarRunHandler implements RunHandler {
     private final JsonMapper mapper;
     private final CreditRiskRunEngine engine;
 
-    public VarRunHandler(JsonMapper mapper, JdbcClient jdbc) {
+    public VarRunHandler(JsonMapper mapper, JdbcClient jdbc, BookCurrency currency) {
         this.mapper = mapper;
-        this.engine = new CreditRiskRunEngine(jdbc);
+        this.engine = new CreditRiskRunEngine(jdbc, currency);
     }
 
     @Override public String kind() { return "var"; }

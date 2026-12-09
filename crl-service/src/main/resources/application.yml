@@ -11,6 +11,8 @@ spring:
       port: ${REDIS_PORT:6379}
   flyway:
     enabled: true
+    placeholders:
+      bookCurrency: ${crl.book.currency}
 springdoc:
   swagger-ui:
     path: /swagger-ui
@@ -24,6 +26,8 @@ management:
       probes:
         enabled: true
 crl:
+  book:
+    currency: ${CRL_BOOK_CURRENCY:USD}
   runs:
     workers: ${RUN_WORKERS:4}
     queue: ${RUN_QUEUE_CAPACITY:16}

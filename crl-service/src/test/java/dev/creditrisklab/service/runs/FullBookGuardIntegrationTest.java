@@ -28,6 +28,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.json.JsonMapper;
+import dev.creditrisklab.service.config.BookCurrency;
 
 /** Full-book checks need locally available source data; small-book tests are data-independent. */
 @Testcontainers
@@ -47,7 +48,8 @@ class FullBookGuardIntegrationTest {
         Assumptions.assumeTrue(fullBookResourcesPresent(),
                 "data\\fred / data\\synthetic not present – full-book guard runs locally only");
         var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .placeholders(java.util.Map.of("bookCurrency", "USD")).load().migrate();
         jdbc = JdbcClient.create(dataSource);
         template = new JdbcTemplate(dataSource);
         transaction = new TransactionTemplate(new JdbcTransactionManager(dataSource));
@@ -145,7 +147,7 @@ class FullBookGuardIntegrationTest {
             var stressAccepted = service.submit("stress", mapper.readTree("{\"asOf\":\"2026-12-03\",\"book\":\"SYNTHETIC-CDS\",\"scenarios\":[]}"), false);
             var stress = await(service, stressAccepted.view().runId(), Duration.ofSeconds(20));
             assertThat(stress.status()).isEqualTo("SUCCEEDED");
-            String defaultName = new CreditRiskRunEngine(jdbc).defaultName(AS_OF, "SYNTHETIC-CDS");
+            String defaultName = new CreditRiskRunEngine(jdbc, new BookCurrency("USD")).defaultName(AS_OF, "SYNTHETIC-CDS");
             String processor = System.getenv().getOrDefault("PROCESSOR_IDENTIFIER", System.getProperty("os.arch"));
             System.out.printf(Locale.ROOT,
                     "BUILD full book: VaR_99=%.12f ES_975=%.12f ES_99=%.12f VAR_99_SENS=%.12f ES_975_SENS=%.12f gapMax=%.12f gapRms=%.12f exceptions=%.0f LR=%.12f p=%.12f zone=%.0f maxLambda=%.12f floor=%s contribution=%s stress=%s defaultName=%s runtime=%s machine=%s/%d-CPU%n",
@@ -207,9 +209,10 @@ class FullBookGuardIntegrationTest {
     }
 
     private RunService service(int workers, Duration maxRuntime) {
-        var varHandler = new VarRunHandler(mapper, jdbc);
-        var stressHandler = new StressRunHandler(mapper, jdbc);
-        return new RunService(jdbc, mapper, transaction, List.of(varHandler, stressHandler), workers, 16,
+        var currency = new BookCurrency("USD");
+        var varHandler = new VarRunHandler(mapper, jdbc, currency);
+        var stressHandler = new StressRunHandler(mapper, jdbc, currency);
+        return new RunService(jdbc, mapper, transaction, List.of(varHandler, stressHandler), currency, workers, 16,
                 Duration.ofSeconds(1), Duration.ofSeconds(30), Duration.ofSeconds(20), maxRuntime);
     }
 

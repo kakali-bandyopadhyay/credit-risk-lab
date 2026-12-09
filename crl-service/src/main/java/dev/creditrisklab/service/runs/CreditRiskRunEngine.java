@@ -6,6 +6,7 @@ import dev.creditrisklab.core.cds.CdsQuote;
 import dev.creditrisklab.core.cds.CdsSide;
 import dev.creditrisklab.core.cds.HazardCurve;
 import dev.creditrisklab.core.cds.HazardOutOfRangeException;
+import dev.creditrisklab.service.config.BookCurrency;
 import dev.creditrisklab.core.var.HistoricalSimulation;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -30,9 +31,10 @@ final class CreditRiskRunEngine {
     static final List<Double> TENORS = List.of(1.0, 3.0, 5.0, 7.0, 10.0);
 
     private final JdbcClient jdbc;
+    private final BookCurrency currency;
     private final CdsPricer pricer = new CdsPricer(CdsPricer.DEFAULT_RATE, CdsPricer.DEFAULT_RECOVERY);
 
-    CreditRiskRunEngine(JdbcClient jdbc) { this.jdbc = jdbc; }
+    CreditRiskRunEngine(JdbcClient jdbc, BookCurrency currency) { this.jdbc = jdbc; this.currency = currency; }
 
     List<RunResult> var(LocalDate asOf, String book, int window, int backtestDays,
                         CancellationToken cancellation) {
@@ -293,8 +295,8 @@ final class CreditRiskRunEngine {
         };
     }
 
-    private static void add(List<RunResult> out, String positionId, String measure, String bucket, double value) {
-        out.add(new RunResult(positionId, measure, bucket, value));
+    private void add(List<RunResult> out, String positionId, String measure, String bucket, double value) {
+        out.add(new RunResult(positionId, measure, bucket, value, MeasureUnits.unitFor(measure, currency)));
     }
 
     private record RawPosition(String positionId, String securityId, String side, double notional,
