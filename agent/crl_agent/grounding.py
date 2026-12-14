@@ -51,7 +51,32 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions,
     try:
         proposal = ProposalAction.model_validate(candidate)
     except Exception as exc:
-        return None, [f"invalid proposal schema: {exc}"]
+        errors = exc.errors() if hasattr(exc, "errors") else []
+        if not errors:
+            detail = re.sub(r"\d+", "", str(exc)).strip()
+            return None, [f"invalid proposal schema: {type(exc).__name__}" + (f" ({detail})" if detail else "")]
+        schema_messages = []
+        for error in errors:
+            location = ".".join("[]" if isinstance(part, int) else str(part) for part in error.get("loc", ()))
+            kind = error.get("type", "")
+            if kind == "missing":
+                detail = "required field is missing"
+            elif kind == "extra_forbidden":
+                detail = "extra field is not permitted"
+            elif kind == "literal_error":
+                detail = "value is not one of the allowed options"
+            elif kind in {"model_type", "dict_type"}:
+                detail = "value must be an object"
+            elif kind in {"string_type", "list_type", "float_type", "int_type"}:
+                detail = "value has the wrong type"
+            elif kind in {"string_too_long", "string_too_short", "too_long", "too_short"}:
+                detail = "value exceeds a length or item-count constraint"
+            else:
+                detail = re.sub(r"\d+", "", error.get("msg", "value is invalid")).strip()
+                detail = detail.removeprefix("Value error, ") or "value is invalid"
+            path = f" at {location}" if location else ""
+            schema_messages.append(f"invalid proposal schema{path}: {detail}")
+        return None, schema_messages
     for key in FACT_TOKEN.findall(proposal.narrative):
         if key not in facts:
             messages.append(f"unknown fact key: {key}")

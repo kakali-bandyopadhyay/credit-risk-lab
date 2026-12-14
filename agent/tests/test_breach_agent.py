@@ -1,5 +1,6 @@
 import inspect
 import json
+import hashlib
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,9 +13,11 @@ import anthropic
 from crl_agent.http_client import AllowlistedClient
 from crl_agent.runner import BreachAgent
 from crl_agent.cli import main as cli_main
+from crl_agent.schemas import Action, ProposalAction
+from crl_agent.tool_schema import build_proposal_input_schema
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PROMPT = Path(__file__).parents[1] / "prompts" / "breach_explainer_v1.md"
+PROMPT = Path(__file__).parents[1] / "prompts" / "breach_explainer_v2.md"
 
 
 class FakeLLM:
@@ -94,7 +97,8 @@ def setup_agent(monkeypatch=None, *, script=(), breaches=None, existing=None, au
 
 def happy_script(candidate=None):
     candidate = candidate or proposal()
-    return [response(call("get_contributions")), response(call("propose_action", candidate, "proposal-call"))]
+    return [response(call("get_contributions")), response(call("propose_action", candidate, "proposal-call")),
+            response(call("propose_action", candidate, "proposal-repair"))]
 
 
 def test_zero_breaches_never_calls_model_and_exits_zero(tmp_path, monkeypatch):
@@ -148,8 +152,12 @@ def test_var_targets_use_ids_from_any_tool_result(monkeypatch, tmp_path, target,
     monkeypatch.chdir(tmp_path)
     sample = json.loads((FIXTURES / "limit-check.json").read_text(encoding="utf-8"))
     var_breach = next(b for b in sample["breaches"] if b["measure"] == "VAR_99")
-    calls = [response(call("get_limit_check")), response(call("propose_action", proposal(target=target, action_type="BUY_PROTECTION"), "p"))]
-    agent, _, requests, service = setup_agent(script=calls, breaches=[var_breach])
+    # fix3 trims get_limit_check checks to the breached measure/name; SEC-084 is still visible via the breaches list.
+    jtd_breach = next(b for b in sample["breaches"] if b["name"] == "SEC-084")
+    candidate = proposal(target=target, action_type="BUY_PROTECTION")
+    calls = [response(call("get_limit_check")), response(call("propose_action", candidate, "p")),
+             response(call("propose_action", candidate, "p-repair"))]  # fix3: one repair turn before FLAGGED
+    agent, _, requests, service = setup_agent(script=calls, breaches=[var_breach, jtd_breach])
     row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
     assert row["status"] == expected
     if expected == "FLAGGED":
@@ -261,7 +269,123 @@ def test_sdk_settings_prompt_hash_and_dry_run_has_no_posts(monkeypatch, tmp_path
     assert all(set(r) <= sdk_parameters for r in llm.requests)
     assert all(r["thinking"] == {"type": "disabled"} and r["model"] == "model-from-env"
                and r["timeout"] == 30.0 for r in llm.requests)
-    assert agent.prompt_version.startswith("breach_explainer_v1:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
+    assert agent.prompt_version.startswith("breach_explainer_v2:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
+    service.close()
+
+
+def test_propose_action_schema_is_pydantic_backed_strict_and_inlined():
+    schema, dropped = build_proposal_input_schema()
+    action_schema = schema["properties"]["action"]
+    action_type = action_schema["properties"]["type"]
+    tenor = action_schema["properties"]["tenorYears"]
+    tenor_values = next(part["enum"] for part in tenor["anyOf"] if part.get("type") == "integer")
+
+    assert action_type["enum"] == list(Action.model_fields["type"].annotation.__args__)
+    assert tenor_values == [1, 3, 5, 7, 10]
+    assert action_schema["required"] == list(action_schema["properties"])
+    assert action_schema["properties"]["target"]["anyOf"][-1] == {"type": "null"}
+    assert action_schema["properties"]["notional"]["anyOf"][-1] == {"type": "null"}
+    assert tenor["anyOf"][-1] == {"type": "null"}
+    assert "exclusiveMinimum" in dropped and "maxLength" in dropped
+    assert "minItems" in dropped and "maxItems" in dropped
+
+    def check_schema(node):
+        if isinstance(node, dict):
+            assert "$ref" not in node and "$defs" not in node
+            if node.get("type") == "object":
+                assert node.get("additionalProperties") is False
+                assert node.get("required") == list(node.get("properties", {}))
+                assert all("description" in item for item in node.get("properties", {}).values())
+            for value in node.values():
+                check_schema(value)
+        elif isinstance(node, list):
+            for value in node:
+                check_schema(value)
+
+    check_schema(schema)
+
+
+def test_one_repair_turn_posts_valid_candidate_and_returns_only_validation_feedback(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    invalid = proposal(target="WRONG")
+    script = [response(call("propose_action", invalid)), response(call("propose_action", proposal(), "repaired"))]
+    agent, llm, requests, service = setup_agent(script=script)
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+
+    assert row["status"] == "PROPOSED"
+    assert row["steps"] == 2 and row["repair_used"] is True
+    assert len(row["validator_message_sets"]) == 2
+    assert "action target is inconsistent" in row["validator_message_sets"][0][0]
+    assert row["validator_message_sets"][1] == []
+    repair_result = next(block for message in llm.requests[1]["messages"]
+                         if message.get("role") == "user" and isinstance(message.get("content"), list)
+                         for block in message["content"] if block.get("type") == "tool_result")
+    assert repair_result["is_error"] is True
+    assert "action target is inconsistent" in repair_result["content"]
+    assert not re.search(r"\d", repair_result["content"])
+    assert any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
+    service.close()
+
+
+def test_one_repair_turn_then_flags_second_invalid_candidate(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    invalid = proposal(target="WRONG")
+    script = [response(call("propose_action", invalid)), response(call("propose_action", invalid, "repair"))]
+    agent, llm, requests, service = setup_agent(script=script)
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+
+    assert row["status"] == "FLAGGED"
+    assert row["repair_used"] is True and row["steps"] == 2
+    assert len(row["validator_message_sets"]) == 2
+    assert all("action target is inconsistent" in messages[0] for messages in row["validator_message_sets"])
+    assert len(llm.requests) == 2
+    assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
+    service.close()
+
+
+def test_no_action_accepts_null_trade_fields_and_rejects_target(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    no_action = proposal()
+    no_action["action"] = {"type": "NO_ACTION", "target": None, "notional": None, "tenorYears": None}
+    agent, _, requests, service = setup_agent(script=happy_script(no_action))
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == "PROPOSED"
+    service.close()
+
+    bad_no_action = proposal()
+    bad_no_action["action"] = {"type": "NO_ACTION", "target": "SEC-092", "notional": None, "tenorYears": None}
+    agent, _, requests, service = setup_agent(script=happy_script(bad_no_action))
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == "FLAGGED"
+    assert "NO_ACTION permits only type" in row["validator_messages"][0]
+    assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
+    service.close()
+
+
+def test_limit_check_tool_result_is_trimmed_and_audit_hash_uses_full_response(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    script = [response(call("get_limit_check")), response(call("propose_action", proposal(), "p"))]
+    agent, llm, requests, service = setup_agent(script=script)
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == "PROPOSED"
+
+    tool_result = next(block for message in llm.requests[1]["messages"]
+                       if message.get("role") == "user" and isinstance(message.get("content"), list)
+                       for block in message["content"] if block.get("type") == "tool_result")
+    visible = json.loads(tool_result["content"])
+    raw_check = json.loads((FIXTURES / "limit-check.json").read_text(encoding="utf-8"))
+    raw_check["breaches"] = [next(item for item in raw_check["breaches"] if item.get("name") == "SEC-092")]
+    expected_full_raw = json.dumps(raw_check, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    same_check_rows = [item for item in raw_check["checks"]
+                       if item.get("measure") == "JTD_SINGLE_NAME" and item.get("name") == "SEC-092"]
+    assert len(visible["breaches"]) == len(raw_check["breaches"])
+    assert len(visible["checks"]) <= len(same_check_rows)
+    assert all(item["measure"] == "JTD_SINGLE_NAME" and item["name"] == "SEC-092"
+               for item in visible["checks"])
+    audit = next(json.loads(request.content) for request in requests
+                 if request.url.path == "/api/v1/agent/audit"
+                 and json.loads(request.content).get("tool") == "get_limit_check")
+    assert audit["responseSha256"] == hashlib.sha256(expected_full_raw).hexdigest()
     service.close()
 
 
@@ -302,6 +426,10 @@ def test_real_sdk_request_contract_uses_clean_assistant_blocks(monkeypatch, tmp_
     assert report["breaches"][0]["status"] == "PROPOSED", report["breaches"][0].get("validator_messages")
     assert len(sdk_requests) == 2
     assert all("temperature" not in body for body in sdk_requests)
+    proposal_tool = next(tool for tool in sdk_requests[0]["tools"] if tool["name"] == "propose_action")
+    assert proposal_tool["strict"] is True
+    assert "$ref" not in json.dumps(proposal_tool["input_schema"])
+    assert all(tool["strict"] is True for tool in sdk_requests[0]["tools"])
     second_messages = sdk_requests[1]["messages"]
     assistant_turn = next(m for m in second_messages if m["role"] == "assistant")
     assert assistant_turn["content"] == [{

@@ -1,13 +1,15 @@
 import hashlib
 import json
 import os
+import re
 import time
 import uuid
 from pathlib import Path
 
 from .grounding import collect_identifiers, rendered_narrative, validate_proposal
+from .tool_schema import build_proposal_input_schema
 
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v1.md"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v2.md"
 TOOL_NAMES = ("get_limits", "get_limit_check", "get_contributions", "get_book_summary",
               "list_pending_proposals", "propose_action")
 TENORS = {1, 3, 5, 7, 10}
@@ -59,6 +61,15 @@ def _safe_exception_text(exc):
     return message[:200]
 
 
+def _repair_feedback(messages):
+    """Keep validation guidance free of new numeric claims before sending it to the model."""
+    safe = []
+    for message in messages:
+        message = re.sub(r"\bf\d+\b", "{f:key}", str(message))
+        safe.append(re.sub(r"(?<![A-Za-z_])\d+(?![A-Za-z_])", "", message))
+    return "\n".join(safe)
+
+
 def _numeric_facts(value, facts, prefix, path="$", call_id=""):
     """Attach loop-local fact keys to numeric API fields and retain source metadata."""
     if isinstance(value, dict):
@@ -88,7 +99,7 @@ class BreachAgent:
         self.model = model
         self.prompt_path = Path(prompt_path)
         self.prompt = self.prompt_path.read_text(encoding="utf-8")
-        self.prompt_version = "breach_explainer_v1:" + sha256(self.prompt.encode("utf-8"))[:12]
+        self.prompt_version = "breach_explainer_v2:" + sha256(self.prompt.encode("utf-8"))[:12]
         self.dry_run = dry_run
         self.max_breaches = max_breaches
         self.poll_interval = poll_interval
@@ -123,6 +134,13 @@ class BreachAgent:
         else:
             return {"error": "tool not available"}, b'{"error":"tool not available"}'
         data, raw = self.service.get_json(path, params)
+        if name == "get_limit_check":
+            data = {
+                "breaches": data.get("breaches", []),
+                "checks": [row for row in data.get("checks", [])
+                           if row.get("measure") == breach.get("measure")
+                           and row.get("name") == breach.get("name")],
+            }
         return _numeric_facts(data, facts, name, call_id=call_id), raw
 
     def _preflight(self, as_of, book):
@@ -147,19 +165,16 @@ class BreachAgent:
         return check.get("breaches", []), proposals.get("proposals", [])
 
     def _tool_specs(self):
+        read_schema = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+        proposal_schema, _dropped = build_proposal_input_schema()
         return [
-            {"name": "get_limits", "description": "Read configured limits.", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
-            {"name": "get_limit_check", "description": "Read deterministic limit checks.", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
-            {"name": "get_contributions", "description": "Read drivers for the current breach only.", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
-            {"name": "get_book_summary", "description": "Read book totals.", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
-            {"name": "list_pending_proposals", "description": "Read proposals for the book and date.", "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
-            {"name": "propose_action", "description": "Submit a recommendation for validation; final tool call.", "input_schema": {
-                "type": "object", "properties": {
-                    "narrative": {"type": "string", "maxLength": 1200},
-                    "top_drivers": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "object", "properties": {"driver": {"type": "string"}, "fact_key": {"type": "string"}}, "required": ["driver", "fact_key"], "additionalProperties": False}},
-                    "action": {"type": "object"}, "confidence": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH"]},
-                    "open_questions": {"type": "array", "maxItems": 3, "items": {"type": "string"}},
-                }, "required": ["narrative", "top_drivers", "action", "confidence", "open_questions"], "additionalProperties": False}}
+            {"name": "get_limits", "description": "Read configured limits.", "input_schema": read_schema, "strict": True},
+            {"name": "get_limit_check", "description": "Read deterministic checks for this breach's measure and name.", "input_schema": read_schema, "strict": True},
+            {"name": "get_contributions", "description": "Read drivers for the current breach only.", "input_schema": read_schema, "strict": True},
+            {"name": "get_book_summary", "description": "Read book totals.", "input_schema": read_schema, "strict": True},
+            {"name": "list_pending_proposals", "description": "Read proposals for the book and date.", "input_schema": read_schema, "strict": True},
+            {"name": "propose_action", "description": "Submit exactly one human-reviewed action for this breach; if validation returns errors, repair once.",
+             "input_schema": proposal_schema, "strict": True},
         ]
 
     def _explain(self, breach):
@@ -191,8 +206,15 @@ class BreachAgent:
         totals = {"input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
         latest_contributions = {}
         summary = {}
-        candidate = None
+        validated_proposal = None
+        repair_used = False
+        repair_turn_pending = False
+        repair_failed = False
+        validator_message_sets = []
+        final_validator_messages = []
         while steps < 8:
+            is_repair_turn = repair_turn_pending
+            repair_turn_pending = False
             steps += 1
             request = {"model": self.model, "thinking": {"type": "disabled"}, "max_tokens": 1024,
                        "system": self.prompt, "tools": self._tool_specs(), "messages": messages}
@@ -207,7 +229,8 @@ class BreachAgent:
                 return {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None,
                         "expected_effect": expected_effect,
                         "validator_messages": [f"model call failed: {_safe_exception_text(exc)}"],
-                        "steps": steps, **totals}
+                        "validator_message_sets": validator_message_sets,
+                        "repair_used": repair_used, "steps": steps, **totals}
             latency = int((time.monotonic() - started) * 1000)
             response_obj = _response_dump(response)
             raw_llm = canonical(response_obj)
@@ -225,6 +248,7 @@ class BreachAgent:
             if not tool_uses:
                 break
             results = []
+            proposal_seen = False
             for call_index, call in enumerate(tool_uses):
                 tool_name, tool_input = call.get("name"), call.get("input", {})
                 call_id = call.get("id", f"call-{steps}-{call_index}")
@@ -238,9 +262,29 @@ class BreachAgent:
                         elif tool_name == "get_book_summary":
                             summary = tool_result
                     elif tool_name == "propose_action":
-                        candidate = tool_input
-                        tool_result = {"received": True, "note": "proposal candidate will be validated by code"}
-                        raw_tool = canonical(tool_result)
+                        proposal_seen = True
+                        if not summary:
+                            summary_call_id = f"validator-summary-{steps}"
+                            summary, raw_summary = self._get_tool("get_book_summary", {}, breach, facts, summary_call_id)
+                            self._audit(bid, steps, "get_book_summary", {}, raw_summary)
+                        proposal, errors = validate_proposal(tool_input, facts, breach, summary, latest_contributions,
+                                                             seen_ids, seen_security_ids)
+                        validator_message_sets.append(errors)
+                        if errors:
+                            final_validator_messages = errors
+                            feedback = _repair_feedback(errors)
+                            tool_result = feedback
+                            raw_tool = feedback.encode("utf-8")
+                            if not repair_used:
+                                repair_used = True
+                                repair_turn_pending = True
+                            else:
+                                repair_failed = True
+                        else:
+                            validated_proposal = proposal
+                            final_validator_messages = []
+                            tool_result = "proposal candidate passed validation"
+                            raw_tool = tool_result.encode("utf-8")
                     else:
                         tool_result = {"error": "tool not available"}
                         raw_tool = canonical(tool_result)
@@ -250,40 +294,40 @@ class BreachAgent:
                 tool_latency = int((time.monotonic() - tool_started) * 1000)
                 self._audit(bid, steps, str(tool_name), tool_input, raw_tool, latency_ms=tool_latency)
                 results.append({"type": "tool_result", "tool_use_id": call_id,
-                                "content": json.dumps(tool_result, ensure_ascii=False),
-                                "is_error": bool(isinstance(tool_result, dict) and "error" in tool_result)})
-                if tool_name == "propose_action":
+                                "content": tool_result if isinstance(tool_result, str) else json.dumps(tool_result, ensure_ascii=False),
+                                "is_error": (tool_name == "propose_action" and bool(final_validator_messages))
+                                            or bool(isinstance(tool_result, dict) and "error" in tool_result)})
+                if proposal_seen:
                     break
-            if candidate is not None:
-                break
             messages.append({"role": "user", "content": results})
-        if candidate is None:
+            if validated_proposal is not None or repair_failed or (is_repair_turn and not proposal_seen):
+                break
+        if validated_proposal is None:
+            if validator_message_sets:
+                return {"status": "FLAGGED", "proposalId": None, "expected_effect": expected_effect,
+                        "validator_messages": final_validator_messages,
+                        "validator_message_sets": validator_message_sets,
+                        "repair_used": repair_used, "steps": steps, **totals}
             return {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None, "expected_effect": expected_effect,
-                    "validator_messages": ["no valid propose_action call within 8 steps"], "steps": steps, **totals}
-        # Ensure code, not model, has the gross-notional fact for validation.
-        if not summary:
-            call_id = f"validator-summary-{steps}"
-            summary, raw_summary = self._get_tool("get_book_summary", {}, breach, facts, call_id)
-            self._audit(bid, steps, "get_book_summary", {}, raw_summary)
-        proposal, errors = validate_proposal(candidate, facts, breach, summary, latest_contributions,
-                                             seen_ids, seen_security_ids)
-        if errors:
-            return {"status": "FLAGGED", "proposalId": None, "expected_effect": expected_effect,
-                    "validator_messages": errors, "steps": steps, **totals}
-        action = proposal.action.model_dump(exclude_none=True)
-        rationale = rendered_narrative(proposal.narrative, facts)
+                    "validator_messages": ["no valid propose_action call within 8 steps"],
+                    "validator_message_sets": validator_message_sets,
+                    "repair_used": repair_used, "steps": steps, **totals}
+        action = validated_proposal.action.model_dump(exclude_none=True)
+        rationale = rendered_narrative(validated_proposal.narrative, facts)
         body = {"asOf": self.as_of, "book": self.book, "breachId": bid, "action": action,
                 "rationale": rationale, "agentRunId": self.agent_run_id, "model": self.model,
                 "promptVersion": self.prompt_version}
         if self.dry_run:
             return {"status": "DRY_RUN", "proposalId": None, "expected_effect": expected_effect,
-                    "validator_messages": [], "steps": steps, "proposal": body,
+                    "validator_messages": [], "validator_message_sets": validator_message_sets,
+                    "repair_used": repair_used, "steps": steps, "proposal": body,
                     "audit_rows": self.audit_rows[audit_start:], **totals}
         response, _raw, status = self.service.post_json("/api/v1/proposals", body)
         proposal_id = response.get("proposalId") or response.get("proposal", {}).get("proposalId")
         return {"status": "PROPOSED", "proposalId": proposal_id, "httpStatus": status,
-                "expected_effect": expected_effect,
-                "validator_messages": [], "steps": steps, **totals}
+                "expected_effect": expected_effect, "validator_messages": [],
+                "validator_message_sets": validator_message_sets,
+                "repair_used": repair_used, "steps": steps, **totals}
 
     def run(self, as_of, book):
         breaches, proposals = self._preflight(as_of, book)
@@ -296,7 +340,8 @@ class BreachAgent:
             if bid in already:
                 results.append({"breachId": bid, "measure": breach.get("measure"), "name": breach.get("name"),
                                 "status": "ALREADY_PROPOSED", "proposalId": already[bid].get("proposalId"),
-                                "validator_messages": [], "steps": 0, "input_tokens": 0, "output_tokens": 0,
+                                "validator_messages": [], "validator_message_sets": [], "repair_used": False,
+                                "steps": 0, "input_tokens": 0, "output_tokens": 0,
                                 "latency_ms": 0})
                 continue
             try:
@@ -304,6 +349,7 @@ class BreachAgent:
             except Exception as exc:
                 result = {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None,
                           "validator_messages": [f"explanation failed closed: {type(exc).__name__}"],
+                          "validator_message_sets": [], "repair_used": False,
                           "steps": 0, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
             results.append({"breachId": bid, "measure": breach.get("measure"), "name": breach.get("name"), **result})
         report = {"agentRunId": self.agent_run_id, "asOf": as_of, "book": book, "breaches": results,
