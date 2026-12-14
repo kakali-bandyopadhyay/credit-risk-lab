@@ -25,22 +25,17 @@ def main(argv=None):
     model = os.getenv("CRL_AGENT_MODEL") or "claude-haiku-4-5"
     token = os.getenv("CRL_AGENT_TOKEN")
     api_key = os.getenv("ANTHROPIC_API_KEY")
-    if not args.dry_run and (not api_key or not token):
-        parser.error("ANTHROPIC_API_KEY and CRL_AGENT_TOKEN are required unless --dry-run is set")
+    if not api_key:
+        parser.error("ANTHROPIC_API_KEY is required for both live and dry-run mode")
+    if not token:
+        parser.error("CRL_AGENT_TOKEN is required for var-run preflight")
 
     try:
         import anthropic
     except ImportError:
         parser.error("install agent/requirements.txt first")
     service = AllowlistedClient(base_url, token=token)
-    llm = anthropic.Anthropic(api_key=api_key, timeout=30.0) if api_key else None
-    if args.dry_run:
-        class MissingLLM:
-            class messages:
-                @staticmethod
-                def create(**kwargs):
-                    raise RuntimeError("LLM API key not configured for dry-run")
-        llm = MissingLLM()
+    llm = anthropic.Anthropic(api_key=api_key, timeout=30.0)
     agent = BreachAgent(service, llm, model=model, dry_run=args.dry_run, max_breaches=args.max_breaches)
     try:
         agent.run(args.as_of, args.book)

@@ -1,17 +1,51 @@
 import re
+from collections.abc import Mapping
 
 from .schemas import ProposalAction
 
 FACT_TOKEN = re.compile(r"\{f:([A-Za-z0-9_-]+)\}")
 NUMBER = re.compile(r"\d")
-ALLOWED_LABELS = re.compile(
-    r"\b(?:br_[A-Za-z0-9]+|SEC-\d+|POS-\d+|IG|HY|AA|A|BBB|BB|B|CCC|VAR_99|ES_975|"
-    r"IG_CS01|HY_CS01|JTD_SINGLE_NAME|\d+Y)\b"
-)
+ID_LIKE = re.compile(r"(?<![A-Za-z0-9_-])(?:SEC-\d+|POS-\d+)(?![A-Za-z0-9_-])")
+LABELS = {"IG", "HY", "AA", "A", "BBB", "BB", "B", "CCC", "VAR_99", "ES_975",
+          "IG_CS01", "HY_CS01", "JTD_SINGLE_NAME"}
+TENORS = {"1Y", "3Y", "5Y", "7Y", "10Y"}
 DISPLAY_DP = {"USD": 0, "USD/bp": 0, "bp": 1, "%": 2, "count": 0, "years": 2}
 
 
-def validate_proposal(candidate, facts, breach, book_summary, contributions):
+def collect_identifiers(value, seen_ids=None, seen_security_ids=None):
+    """Collect only identifier-shaped values actually present in breach/tool data."""
+    seen_ids = seen_ids if seen_ids is not None else set()
+    seen_security_ids = seen_security_ids if seen_security_ids is not None else set()
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            if isinstance(child, str) and key in {"securityId", "security_id", "positionId", "position_id", "name", "driver"}:
+                for match in ID_LIKE.finditer(child):
+                    seen_ids.add(match.group(0))
+                    if match.group(0).startswith("SEC-"):
+                        seen_security_ids.add(match.group(0))
+            collect_identifiers(child, seen_ids, seen_security_ids)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            collect_identifiers(child, seen_ids, seen_security_ids)
+    elif isinstance(value, str):
+        for match in ID_LIKE.finditer(value):
+            seen_ids.add(match.group(0))
+            if match.group(0).startswith("SEC-"):
+                seen_security_ids.add(match.group(0))
+    return seen_ids, seen_security_ids
+
+
+def _strip_allowed_identifiers(text, breach, seen_ids):
+    exact = set(seen_ids or ()) | {str(breach.get("breachId", ""))} | LABELS | TENORS
+    exact.discard("")
+    if not exact:
+        return text
+    pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(s) for s in sorted(exact, key=len, reverse=True)) + r")(?![A-Za-z0-9_])")
+    return pattern.sub("", text)
+
+
+def validate_proposal(candidate, facts, breach, book_summary, contributions,
+                      seen_ids=None, seen_security_ids=None):
     """Return validator messages; an empty list means proposal is grounded and consistent."""
     messages = []
     try:
@@ -25,7 +59,7 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions):
         if driver.fact_key not in facts:
             messages.append(f"unknown fact key: {driver.fact_key}")
     stripped = FACT_TOKEN.sub("", proposal.narrative)
-    stripped = ALLOWED_LABELS.sub("", stripped)
+    stripped = _strip_allowed_identifiers(stripped, breach, seen_ids)
     if NUMBER.search(stripped):
         messages.append("narrative contains a number without a fact key")
 
@@ -45,9 +79,7 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions):
     elif measure in {"IG_CS01", "HY_CS01"}:
         allowed_targets |= {"IG" if measure == "IG_CS01" else "HY"}
     elif measure in {"VAR_99", "ES_975"}:
-        allowed_targets = sec_ids
-        if action.type == "NO_ACTION":
-            allowed_targets.add("")
+        allowed_targets = set(seen_security_ids or ()) | {"IG", "HY"}
     if action.type != "NO_ACTION" and action.target not in allowed_targets:
         messages.append("action target is inconsistent with breach and returned drivers")
     if action.type != "NO_ACTION":

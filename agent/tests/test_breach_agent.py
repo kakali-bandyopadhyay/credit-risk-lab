@@ -8,6 +8,7 @@ import pytest
 
 from crl_agent.http_client import AllowlistedClient
 from crl_agent.runner import BreachAgent
+from crl_agent.cli import main as cli_main
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PROMPT = Path(__file__).parents[1] / "prompts" / "breach_explainer_v1.md"
@@ -37,8 +38,8 @@ def call(name, input=None, call_id="tool-1"):
     return {"type": "tool_use", "id": call_id, "name": name, "input": input or {}}
 
 
-def proposal(narrative="Excess is {f:f3}.", target="SEC-092", notional=1000, extra=None):
-    action = {"type": "REDUCE_POSITION", "target": target, "notional": {"value": notional, "unit": "USD"}, "tenorYears": 5}
+def proposal(narrative="Excess is {f:f3}.", target="SEC-092", notional=1000, extra=None, action_type="REDUCE_POSITION"):
+    action = {"type": action_type, "target": target, "notional": {"value": notional, "unit": "USD"}, "tenorYears": 5}
     if extra:
         action.update(extra)
     return {"narrative": narrative, "top_drivers": [{"driver": "POS-092", "fact_key": "f4"}], "action": action,
@@ -110,10 +111,46 @@ def test_happy_path_posts_once_with_code_breach_id_and_audits(monkeypatch, tmp_p
     proposal_req = next(r for r in requests if r.url.path == "/api/v1/proposals" and r.method == "POST")
     body = json.loads(proposal_req.content)
     assert body["breachId"] == "br_95231d6b50c99cf9dac7"
+    first_user = llm.requests[0]["messages"][0]["content"]
+    model_breach = json.loads(first_user.split("<breach>", 1)[1].split("</breach>", 1)[0])
+    assert model_breach["value"]["factKey"] == "f1"
+    assert model_breach["limit"]["factKey"] == "f2"
+    assert model_breach["derived"]["excess"]["factKey"] == "f3"
+    assert model_breach["derived"]["utilisation_pct"]["factKey"] == "f4"
     audit_reqs = [r for r in requests if r.url.path == "/api/v1/agent/audit"]
     assert len(audit_reqs) == 5
     assert all(re.fullmatch(r"[0-9a-f]{64}", json.loads(r.content)["argsSha256"])
                and re.fullmatch(r"[0-9a-f]{64}", json.loads(r.content)["responseSha256"]) for r in audit_reqs)
+    service.close()
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Breach br_5000000 is high.", "FLAGGED"),
+    ("Security SEC-9999999 is high.", "FLAGGED"),
+    ("Breach br_95231d6b50c99cf9dac7 is high with excess {f:f3}.", "PROPOSED"),
+    ("Security SEC-092 has excess {f:f3}.", "PROPOSED"),
+])
+def test_identifier_allowlist_uses_exact_seen_values(monkeypatch, tmp_path, text, expected):
+    monkeypatch.chdir(tmp_path)
+    agent, _, requests, service = setup_agent(script=happy_script(proposal(narrative=text)))
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == expected
+    if expected == "FLAGGED":
+        assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
+    service.close()
+
+
+@pytest.mark.parametrize("target,expected", [("SEC-084", "PROPOSED"), ("SEC-9999999", "FLAGGED"), ("HY", "PROPOSED")])
+def test_var_targets_use_ids_from_any_tool_result(monkeypatch, tmp_path, target, expected):
+    monkeypatch.chdir(tmp_path)
+    sample = json.loads((FIXTURES / "limit-check.json").read_text(encoding="utf-8"))
+    var_breach = next(b for b in sample["breaches"] if b["measure"] == "VAR_99")
+    calls = [response(call("get_limit_check")), response(call("propose_action", proposal(target=target, action_type="BUY_PROTECTION"), "p"))]
+    agent, _, requests, service = setup_agent(script=calls, breaches=[var_breach])
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == expected
+    if expected == "FLAGGED":
+        assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
     service.close()
 
 
@@ -215,7 +252,16 @@ def test_sdk_settings_prompt_hash_and_dry_run_has_no_posts(monkeypatch, tmp_path
     agent, llm, requests, service = setup_agent(script=happy_script(), dry_run=True)
     report = agent.run("2026-12-03", "SYNTHETIC-CDS")
     assert report["breaches"][0]["status"] == "DRY_RUN"
-    assert all(r.method != "POST" for r in requests)
+    assert [r.url.path for r in requests if r.method == "POST"] == ["/api/v1/var/runs"]
+    assert report["breaches"][0]["audit_rows"]
     assert all(r["temperature"] == 0 and r["model"] == "model-from-env" and r["timeout"] == 30.0 for r in llm.requests)
     assert agent.prompt_version.startswith("breach_explainer_v1:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
     service.close()
+
+
+def test_cli_dry_run_requires_anthropic_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("CRL_AGENT_TOKEN", "test-token")
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["run", "--as-of", "2026-12-03", "--book", "SYNTHETIC-CDS", "--dry-run"])
+    assert exc.value.code == 2
