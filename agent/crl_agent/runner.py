@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import time
 import uuid
 from pathlib import Path
@@ -33,6 +34,29 @@ def _response_dump(response):
         return response.model_dump(exclude_none=True)
     return {k: getattr(response, k) for k in ("id", "type", "role", "content", "model", "stop_reason", "usage")
             if hasattr(response, k)}
+
+
+def _assistant_block(block):
+    """Return only the assistant block fields accepted in a follow-up request."""
+    value = _block_value(block)
+    if not isinstance(value, dict):
+        return None
+    block_type = value.get("type")
+    if block_type == "text" and isinstance(value.get("text"), str):
+        return {"type": "text", "text": value["text"]}
+    if block_type == "tool_use" and all(key in value for key in ("id", "name", "input")):
+        return {"type": "tool_use", "id": value["id"], "name": value["name"], "input": value["input"]}
+    return None
+
+
+def _safe_exception_text(exc):
+    message = f"{type(exc).__name__}: {exc}"
+    # Do not let credentials included in a lower-level exception reach a run report.
+    for name in ("ANTHROPIC_API_KEY", "CRL_AGENT_TOKEN"):
+        secret = os.getenv(name)
+        if secret:
+            message = message.replace(secret, "[REDACTED]")
+    return message[:200]
 
 
 def _numeric_facts(value, facts, prefix, path="$", call_id=""):
@@ -170,7 +194,7 @@ class BreachAgent:
         candidate = None
         while steps < 8:
             steps += 1
-            request = {"model": self.model, "temperature": 0, "max_tokens": 1024,
+            request = {"model": self.model, "thinking": {"type": "disabled"}, "max_tokens": 1024,
                        "system": self.prompt, "tools": self._tool_specs(), "messages": messages}
             started = time.monotonic()
             try:
@@ -182,7 +206,7 @@ class BreachAgent:
                 self._audit(bid, steps, "llm", request, error_bytes, latency_ms=latency)
                 return {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None,
                         "expected_effect": expected_effect,
-                        "validator_messages": [f"model call failed: {type(exc).__name__}"],
+                        "validator_messages": [f"model call failed: {_safe_exception_text(exc)}"],
                         "steps": steps, **totals}
             latency = int((time.monotonic() - started) * 1000)
             response_obj = _response_dump(response)
@@ -194,7 +218,8 @@ class BreachAgent:
             totals["output_tokens"] += output_tokens
             totals["latency_ms"] += latency
             self._audit(bid, steps, "llm", request, raw_llm, input_tokens, output_tokens, latency)
-            blocks = [_block_value(b) for b in getattr(response, "content", [])]
+            blocks = [clean for b in getattr(response, "content", [])
+                      if (clean := _assistant_block(b)) is not None]
             messages.append({"role": "assistant", "content": blocks})
             tool_uses = [b for b in blocks if b.get("type") == "tool_use"]
             if not tool_uses:

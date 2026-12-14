@@ -3,3 +3,5 @@
 Run from the repository root with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` (or add `--dry-run`). Set `ANTHROPIC_API_KEY`, `CRL_AGENT_TOKEN`, `CRL_BASE_URL`, and `CRL_AGENT_MODEL` in the root `.env`; defaults are `http://localhost:8080` and `claude-haiku-4-5`.
 
 The service determines breaches before any model call. The model can read only allowlisted s4.2 endpoints and returns fact-keyed explanations. Code validates cited facts, target, notional, and tenor before a proposal is posted. Every model/tool call is audited, and an audit failure prevents the proposal. No approve, reject, booking, or trading tool exists. The agent does not calculate what-if effects or approve a proposal.
+
+Temperature is not settable with the pinned SDK; runs are not guaranteed to repeat word-for-word.

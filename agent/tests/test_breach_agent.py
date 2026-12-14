@@ -1,10 +1,13 @@
+import inspect
 import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
+import httpx2
 import pytest
+import anthropic
 
 from crl_agent.http_client import AllowlistedClient
 from crl_agent.runner import BreachAgent
@@ -254,14 +257,79 @@ def test_sdk_settings_prompt_hash_and_dry_run_has_no_posts(monkeypatch, tmp_path
     assert report["breaches"][0]["status"] == "DRY_RUN"
     assert [r.url.path for r in requests if r.method == "POST"] == ["/api/v1/var/runs"]
     assert report["breaches"][0]["audit_rows"]
-    assert all(r["temperature"] == 0 and r["model"] == "model-from-env" and r["timeout"] == 30.0 for r in llm.requests)
+    sdk_parameters = set(inspect.signature(anthropic.resources.messages.Messages.create).parameters)
+    assert all(set(r) <= sdk_parameters for r in llm.requests)
+    assert all(r["thinking"] == {"type": "disabled"} and r["model"] == "model-from-env"
+               and r["timeout"] == 30.0 for r in llm.requests)
     assert agent.prompt_version.startswith("breach_explainer_v1:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
+    service.close()
+
+
+def test_real_sdk_request_contract_uses_clean_assistant_blocks(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    agent, _, service_requests, service = setup_agent(script=[])
+    proposal_call = proposal()
+    llm_responses = [
+        {
+            "id": "msg_test_1", "type": "message", "role": "assistant", "model": "claude-haiku-4-5",
+            "content": [{"type": "tool_use", "id": "toolu_contrib", "name": "get_contributions", "input": {},
+                         "caller": {"type": "direct"}}],
+            "stop_reason": "tool_use", "stop_sequence": None,
+            "usage": {"input_tokens": 20, "output_tokens": 5},
+        },
+        {
+            "id": "msg_test_2", "type": "message", "role": "assistant", "model": "claude-haiku-4-5",
+            "content": [{"type": "tool_use", "id": "toolu_proposal", "name": "propose_action",
+                         "input": proposal_call, "caller": {"type": "direct"}}],
+            "stop_reason": "tool_use", "stop_sequence": None,
+            "usage": {"input_tokens": 30, "output_tokens": 10},
+        },
+    ]
+    sdk_requests = []
+
+    def llm_handler(req):
+        sdk_requests.append(json.loads(req.content))
+        return httpx2.Response(200, json=llm_responses[len(sdk_requests) - 1])
+
+    # anthropic 2.15.0 uses its compatible httpx2 transport, while the service fake
+    # continues to use the project's pinned httpx client.
+    http_client = httpx2.Client(transport=httpx2.MockTransport(llm_handler))
+    llm = anthropic.Anthropic(api_key="test", http_client=http_client, max_retries=0)
+    agent = BreachAgent(service, llm, model="claude-haiku-4-5", prompt_path=PROMPT,
+                        poll_interval=0, poll_timeout=0.1)
+    report = agent.run("2026-12-03", "SYNTHETIC-CDS")
+
+    assert report["breaches"][0]["status"] == "PROPOSED", report["breaches"][0].get("validator_messages")
+    assert len(sdk_requests) == 2
+    assert all("temperature" not in body for body in sdk_requests)
+    second_messages = sdk_requests[1]["messages"]
+    assistant_turn = next(m for m in second_messages if m["role"] == "assistant")
+    assert assistant_turn["content"] == [{
+        "type": "tool_use", "id": "toolu_contrib", "name": "get_contributions", "input": {},
+    }]
+    tool_result_turn = next(m for m in second_messages if m["role"] == "user"
+                            and isinstance(m["content"], list))
+    assert tool_result_turn["content"][0]["tool_use_id"] == "toolu_contrib"
+    assert any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in service_requests)
+    llm.close()
+    service.close()
+
+
+def test_model_type_error_message_is_reported(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    agent, _, requests, service = setup_agent(script=[TypeError("unsupported temperature argument")])
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == "EXPLANATION_UNAVAILABLE"
+    assert "TypeError" in row["validator_messages"][0]
+    assert "unsupported temperature argument" in row["validator_messages"][0]
+    assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
     service.close()
 
 
 def test_cli_dry_run_requires_anthropic_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("CRL_AGENT_TOKEN", "test-token")
+    monkeypatch.setattr("crl_agent.cli.load_dotenv", lambda *args, **kwargs: None)
     with pytest.raises(SystemExit) as exc:
         cli_main(["run", "--as-of", "2026-12-03", "--book", "SYNTHETIC-CDS", "--dry-run"])
     assert exc.value.code == 2
