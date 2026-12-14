@@ -1,3 +1,4 @@
+import json
 import re
 from collections.abc import Mapping
 
@@ -7,7 +8,7 @@ FACT_TOKEN = re.compile(r"\{f:([A-Za-z0-9_-]+)\}")
 NUMBER = re.compile(r"\d")
 ID_LIKE = re.compile(r"(?<![A-Za-z0-9_-])(?:SEC-\d+|POS-\d+)(?![A-Za-z0-9_-])")
 LABELS = {"IG", "HY", "AA", "A", "BBB", "BB", "B", "CCC", "VAR_99", "ES_975",
-          "IG_CS01", "HY_CS01", "JTD_SINGLE_NAME"}
+          "IG_CS01", "HY_CS01", "JTD_SINGLE_NAME", "CS01", "VaR", "ES", "JTD"}
 TENORS = {"1Y", "3Y", "5Y", "7Y", "10Y"}
 DISPLAY_DP = {"USD": 0, "USD/bp": 0, "bp": 1, "%": 2, "count": 0, "years": 2}
 
@@ -42,6 +43,15 @@ def _strip_allowed_identifiers(text, breach, seen_ids):
         return text
     pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(s) for s in sorted(exact, key=len, reverse=True)) + r")(?![A-Za-z0-9_])")
     return pattern.sub("", text)
+
+
+def _offending_numeric_tokens(text):
+    tokens = []
+    for raw in text.split():
+        token = raw.strip("\"'“”‘’()[]{}<>,.;:!?`")
+        if token and NUMBER.search(token) and token not in tokens:
+            tokens.append(token)
+    return tokens
 
 
 def validate_proposal(candidate, facts, breach, book_summary, contributions,
@@ -85,8 +95,10 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions,
             messages.append(f"unknown fact key: {driver.fact_key}")
     stripped = FACT_TOKEN.sub("", proposal.narrative)
     stripped = _strip_allowed_identifiers(stripped, breach, seen_ids)
-    if NUMBER.search(stripped):
-        messages.append("narrative contains a number without a fact key")
+    offending_tokens = _offending_numeric_tokens(stripped)
+    if offending_tokens:
+        rendered_tokens = ", ".join(json.dumps(token, ensure_ascii=False) for token in offending_tokens)
+        messages.append(f"narrative contains a number without a fact key: {rendered_tokens}")
 
     action = proposal.action
     measure, name = breach.get("measure"), breach.get("name")
@@ -105,19 +117,18 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions,
         allowed_targets |= {"IG" if measure == "IG_CS01" else "HY"}
     elif measure in {"VAR_99", "ES_975"}:
         allowed_targets = set(seen_security_ids or ()) | {"IG", "HY"}
-    if action.type != "NO_ACTION" and action.target not in allowed_targets:
+    if action.target not in allowed_targets:
         messages.append("action target is inconsistent with breach and returned drivers")
-    if action.type != "NO_ACTION":
-        notional = action.notional.model_dump() if action.notional else {}
-        try:
-            amount = float(notional.get("value"))
-        except (TypeError, ValueError):
-            amount = -1
-        gross = float((book_summary or {}).get("gross_notional", {}).get("value", 0))
-        if notional.get("unit") != "USD" or amount <= 0 or amount > gross:
-            messages.append("action notional must be positive USD no greater than gross notional")
-        if action.tenorYears not in {1, 3, 5, 7, 10}:
-            messages.append("action tenorYears must be an available service tenor")
+    notional = action.notional.model_dump()
+    try:
+        amount = float(notional.get("value"))
+    except (TypeError, ValueError):
+        amount = -1
+    gross = float((book_summary or {}).get("gross_notional", {}).get("value", 0))
+    if notional.get("unit") != "USD" or amount <= 0 or amount > gross:
+        messages.append("action notional must be positive USD no greater than gross notional")
+    if action.tenorYears not in {1, 3, 5, 7, 10}:
+        messages.append("action tenorYears must be an available service tenor")
     return proposal, messages
 
 

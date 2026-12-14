@@ -22,7 +22,7 @@ def main(argv=None):
     repo = Path(__file__).resolve().parents[2]
     load_dotenv(repo / ".env")
     base_url = os.getenv("CRL_BASE_URL") or "http://localhost:8080"
-    model = os.getenv("CRL_AGENT_MODEL") or "claude-haiku-4-5"
+    model = os.getenv("CRL_AGENT_MODEL") or "claude-haiku-5-5"
     token = os.getenv("CRL_AGENT_TOKEN")
     api_key = os.getenv("ANTHROPIC_API_KEY")
     if not api_key:

@@ -11,13 +11,13 @@ import pytest
 import anthropic
 
 from crl_agent.http_client import AllowlistedClient
-from crl_agent.runner import BreachAgent
+from crl_agent.runner import BreachAgent, PreflightTimeout
 from crl_agent.cli import main as cli_main
 from crl_agent.schemas import Action, ProposalAction
 from crl_agent.tool_schema import build_proposal_input_schema
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PROMPT = Path(__file__).parents[1] / "prompts" / "breach_explainer_v2.md"
+PROMPT = Path(__file__).parents[1] / "prompts" / "breach_explainer_v3.md"
 
 
 class FakeLLM:
@@ -53,7 +53,8 @@ def proposal(narrative="Excess is {f:f3}.", target="SEC-092", notional=1000, ext
 
 
 def setup_agent(monkeypatch=None, *, script=(), breaches=None, existing=None, audit_status=201,
-                proposal_status=201, inject=False, dry_run=False):
+                proposal_status=201, inject=False, dry_run=False, run_status="SUCCEEDED",
+                poll_timeout=0.1):
     samples = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in FIXTURES.glob("*.json")}
     check = samples["limit-check.json"]
     check["breaches"] = list([next(b for b in check["breaches"] if b.get("name") == "SEC-092")] if breaches is None else breaches)
@@ -74,7 +75,7 @@ def setup_agent(monkeypatch=None, *, script=(), breaches=None, existing=None, au
         if req.method == "POST" and path == "/api/v1/proposals":
             return httpx.Response(proposal_status, json={"proposalId": "p-1"})
         if req.method == "GET" and path == "/api/v1/runs/run-1":
-            return httpx.Response(200, json={"status": "SUCCEEDED"})
+            return httpx.Response(200, json={"status": run_status})
         if req.method == "GET" and path == "/api/v1/limits/check":
             return httpx.Response(200, json=check)
         if req.method == "GET" and path == "/api/v1/proposals":
@@ -91,7 +92,7 @@ def setup_agent(monkeypatch=None, *, script=(), breaches=None, existing=None, au
     service = AllowlistedClient("http://crl.test", token="agent-secret", transport=transport)
     llm = FakeLLM(script)
     agent = BreachAgent(service, llm, model="model-from-env", prompt_path=PROMPT, dry_run=dry_run,
-                        poll_interval=0, poll_timeout=0.1)
+                        poll_interval=0, poll_timeout=poll_timeout, runs_dir=Path.cwd() / "runs")
     return agent, llm, requests, service
 
 
@@ -190,6 +191,38 @@ def test_ungrounded_narrative_flagged_without_proposal(monkeypatch, tmp_path, ca
     service.close()
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("HY_CS01 breached; CS01 is {f:f3}.", "PROPOSED"),
+    ("VaR 99% is {f:f1}.", "FLAGGED"),
+])
+def test_measure_words_and_confidence_digits(monkeypatch, tmp_path, text, expected):
+    monkeypatch.chdir(tmp_path)
+    agent, _, requests, service = setup_agent(script=happy_script(proposal(narrative=text)))
+    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
+    assert row["status"] == expected
+    if expected == "FLAGGED":
+        assert '"99%"' in row["validator_messages"][0]
+        attempt = row["proposal_attempts"][0]
+        assert attempt["narrative"] == text
+        assert '"99%"' in attempt["validator_messages"][0]
+        assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
+    service.close()
+
+
+def test_preflight_timeout_uses_environment_and_writes_no_model_call_report(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CRL_AGENT_POLL_TIMEOUT_S", "0.001")
+    agent, llm, _, service = setup_agent(script=[], run_status="RUNNING", poll_timeout=None)
+    assert agent.poll_timeout == 0.001
+    with pytest.raises(PreflightTimeout):
+        agent.run("2026-12-03", "SYNTHETIC-CDS")
+    report = json.loads(next((tmp_path / "runs").glob("*.json")).read_text(encoding="utf-8"))
+    assert report["preflightMessage"] == "preflight timeout – no model calls"
+    assert report["breaches"] == [] and llm.requests == []
+    assert report["totals"]["input_tokens"] == report["totals"]["output_tokens"] == 0
+    service.close()
+
+
 def test_unknown_tool_is_data_error_and_approval_paths_are_rejected(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     script = [response(call("approve_proposal")), response(call("propose_action", proposal(), "p"))]
@@ -269,7 +302,7 @@ def test_sdk_settings_prompt_hash_and_dry_run_has_no_posts(monkeypatch, tmp_path
     assert all(set(r) <= sdk_parameters for r in llm.requests)
     assert all(r["thinking"] == {"type": "disabled"} and r["model"] == "model-from-env"
                and r["timeout"] == 30.0 for r in llm.requests)
-    assert agent.prompt_version.startswith("breach_explainer_v2:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
+    assert agent.prompt_version.startswith("breach_explainer_v3:") and len(agent.prompt_version.rsplit(":", 1)[1]) == 12
     service.close()
 
 
@@ -278,14 +311,16 @@ def test_propose_action_schema_is_pydantic_backed_strict_and_inlined():
     action_schema = schema["properties"]["action"]
     action_type = action_schema["properties"]["type"]
     tenor = action_schema["properties"]["tenorYears"]
-    tenor_values = next(part["enum"] for part in tenor["anyOf"] if part.get("type") == "integer")
 
     assert action_type["enum"] == list(Action.model_fields["type"].annotation.__args__)
-    assert tenor_values == [1, 3, 5, 7, 10]
+    assert "NO_ACTION" not in action_type["enum"]
+    assert tenor["enum"] == [1, 3, 5, 7, 10]
     assert action_schema["required"] == list(action_schema["properties"])
-    assert action_schema["properties"]["target"]["anyOf"][-1] == {"type": "null"}
-    assert action_schema["properties"]["notional"]["anyOf"][-1] == {"type": "null"}
-    assert tenor["anyOf"][-1] == {"type": "null"}
+    assert action_schema["properties"]["target"]["type"] == "string"
+    assert action_schema["properties"]["notional"]["type"] == "object"
+    assert all(schema_value.get("type") != "null" for schema_value in action_schema["properties"].values()
+               if isinstance(schema_value, dict))
+    assert "NO_ACTION" not in Action.model_fields["type"].annotation.__args__
     assert "exclusiveMinimum" in dropped and "maxLength" in dropped
     assert "minItems" in dropped and "maxItems" in dropped
 
@@ -343,21 +378,15 @@ def test_one_repair_turn_then_flags_second_invalid_candidate(monkeypatch, tmp_pa
     service.close()
 
 
-def test_no_action_accepts_null_trade_fields_and_rejects_target(monkeypatch, tmp_path):
+def test_no_action_is_rejected_by_agent_schema(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     no_action = proposal()
-    no_action["action"] = {"type": "NO_ACTION", "target": None, "notional": None, "tenorYears": None}
+    no_action["action"]["type"] = "NO_ACTION"
     agent, _, requests, service = setup_agent(script=happy_script(no_action))
     row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
-    assert row["status"] == "PROPOSED"
-    service.close()
-
-    bad_no_action = proposal()
-    bad_no_action["action"] = {"type": "NO_ACTION", "target": "SEC-092", "notional": None, "tenorYears": None}
-    agent, _, requests, service = setup_agent(script=happy_script(bad_no_action))
-    row = agent.run("2026-12-03", "SYNTHETIC-CDS")["breaches"][0]
     assert row["status"] == "FLAGGED"
-    assert "NO_ACTION permits only type" in row["validator_messages"][0]
+    assert "action.type" in row["validator_messages"][0]
+    assert "allowed options" in row["validator_messages"][0]
     assert not any(r.url.path == "/api/v1/proposals" and r.method == "POST" for r in requests)
     service.close()
 
@@ -395,14 +424,14 @@ def test_real_sdk_request_contract_uses_clean_assistant_blocks(monkeypatch, tmp_
     proposal_call = proposal()
     llm_responses = [
         {
-            "id": "msg_test_1", "type": "message", "role": "assistant", "model": "claude-haiku-4-5",
+            "id": "msg_test_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
             "content": [{"type": "tool_use", "id": "toolu_contrib", "name": "get_contributions", "input": {},
                          "caller": {"type": "direct"}}],
             "stop_reason": "tool_use", "stop_sequence": None,
             "usage": {"input_tokens": 20, "output_tokens": 5},
         },
         {
-            "id": "msg_test_2", "type": "message", "role": "assistant", "model": "claude-haiku-4-5",
+            "id": "msg_test_2", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
             "content": [{"type": "tool_use", "id": "toolu_proposal", "name": "propose_action",
                          "input": proposal_call, "caller": {"type": "direct"}}],
             "stop_reason": "tool_use", "stop_sequence": None,
@@ -419,7 +448,7 @@ def test_real_sdk_request_contract_uses_clean_assistant_blocks(monkeypatch, tmp_
     # continues to use the project's pinned httpx client.
     http_client = httpx2.Client(transport=httpx2.MockTransport(llm_handler))
     llm = anthropic.Anthropic(api_key="test", http_client=http_client, max_retries=0)
-    agent = BreachAgent(service, llm, model="claude-haiku-4-5", prompt_path=PROMPT,
+    agent = BreachAgent(service, llm, model="claude-haiku-5-5", prompt_path=PROMPT,
                         poll_interval=0, poll_timeout=0.1)
     report = agent.run("2026-12-03", "SYNTHETIC-CDS")
 

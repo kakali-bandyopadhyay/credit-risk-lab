@@ -9,10 +9,21 @@ from pathlib import Path
 from .grounding import collect_identifiers, rendered_narrative, validate_proposal
 from .tool_schema import build_proposal_input_schema
 
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v2.md"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v3.md"
+DEFAULT_MODEL = "claude-haiku-5-5"
+PRICING_SOURCE_URL = "https://www.anthropic.com/claude/haiku"
+PRICING_CHECKED = "2026-12-14"
+MODEL_PRICES = {
+    "claude-haiku-5-5": {"input_usd_per_mtok": 0.10, "output_usd_per_mtok": 0.50},
+    "claude-haiku-4-5": {"input_usd_per_mtok": 1.00, "output_usd_per_mtok": 5.00},
+}
 TOOL_NAMES = ("get_limits", "get_limit_check", "get_contributions", "get_book_summary",
               "list_pending_proposals", "propose_action")
 TENORS = {1, 3, 5, 7, 10}
+
+
+class PreflightTimeout(RuntimeError):
+    """The deterministic risk run did not finish within the configured poll window."""
 
 
 def canonical(value):
@@ -54,11 +65,33 @@ def _assistant_block(block):
 def _safe_exception_text(exc):
     message = f"{type(exc).__name__}: {exc}"
     # Do not let credentials included in a lower-level exception reach a run report.
-    for name in ("ANTHROPIC_API_KEY", "CRL_AGENT_TOKEN"):
+    for name in ("ANTHROPIC_API_KEY", "CRL_AGENT_TOKEN", "CRL_APPROVER_TOKEN"):
         secret = os.getenv(name)
         if secret:
             message = message.replace(secret, "[REDACTED]")
     return message[:200]
+
+
+def _safe_report_text(value):
+    text = str(value)
+    for name in ("ANTHROPIC_API_KEY", "CRL_AGENT_TOKEN", "CRL_APPROVER_TOKEN"):
+        secret = os.getenv(name)
+        if secret:
+            text = text.replace(secret, "[REDACTED]")
+    return text
+
+
+def _cost_estimate(model, totals):
+    price = MODEL_PRICES.get(model)
+    if price is None:
+        return {"model": model, "estimated_usd": None, "input_usd_per_mtok": None,
+                "output_usd_per_mtok": None, "source_url": PRICING_SOURCE_URL,
+                "checked_date": PRICING_CHECKED, "basis": "No configured standard list price for this model."}
+    amount = (totals.get("input_tokens", 0) * price["input_usd_per_mtok"]
+              + totals.get("output_tokens", 0) * price["output_usd_per_mtok"]) / 1_000_000
+    return {"model": model, "estimated_usd": round(amount, 8), **price,
+            "source_url": PRICING_SOURCE_URL, "checked_date": PRICING_CHECKED,
+            "basis": "Standard uncached Claude API rates for prompts up to 100K tokens."}
 
 
 def _repair_feedback(messages):
@@ -91,20 +124,25 @@ def _numeric_facts(value, facts, prefix, path="$", call_id=""):
 
 
 class BreachAgent:
-    def __init__(self, service, llm, *, model="claude-haiku-4-5", prompt_path=PROMPT_PATH,
-                 dry_run=False, max_breaches=None, poll_interval=1.0, poll_timeout=120.0,
-                 call_timeout=30.0):
+    def __init__(self, service, llm, *, model=DEFAULT_MODEL, prompt_path=PROMPT_PATH,
+                 dry_run=False, max_breaches=None, poll_interval=1.0, poll_timeout=None,
+                 call_timeout=30.0, runs_dir=None):
         self.service = service
         self.llm = llm
         self.model = model
         self.prompt_path = Path(prompt_path)
         self.prompt = self.prompt_path.read_text(encoding="utf-8")
-        self.prompt_version = "breach_explainer_v2:" + sha256(self.prompt.encode("utf-8"))[:12]
+        self.prompt_version = "breach_explainer_v3:" + sha256(self.prompt.encode("utf-8"))[:12]
         self.dry_run = dry_run
         self.max_breaches = max_breaches
         self.poll_interval = poll_interval
+        if poll_timeout is None:
+            poll_timeout = float(os.getenv("CRL_AGENT_POLL_TIMEOUT_S", "240"))
+        if poll_timeout <= 0:
+            raise ValueError("CRL_AGENT_POLL_TIMEOUT_S must be positive")
         self.poll_timeout = poll_timeout
         self.call_timeout = call_timeout
+        self.runs_dir = Path(runs_dir) if runs_dir is not None else None
         self.agent_run_id = "ar_" + uuid.uuid4().hex[:16]
         self.audit_rows = []
 
@@ -159,7 +197,7 @@ class BreachAgent:
                 raise RuntimeError("risk run failed")
             time.sleep(self.poll_interval)
         else:
-            raise RuntimeError("risk run timed out")
+            raise PreflightTimeout("risk run timed out")
         check, _ = self.service.get_json("/api/v1/limits/check", {"asOf": as_of, "book": book})
         proposals, _ = self.service.get_json("/api/v1/proposals", {"asOf": as_of, "book": book})
         return check.get("breaches", []), proposals.get("proposals", [])
@@ -211,6 +249,7 @@ class BreachAgent:
         repair_turn_pending = False
         repair_failed = False
         validator_message_sets = []
+        proposal_attempts = []
         final_validator_messages = []
         while steps < 8:
             is_repair_turn = repair_turn_pending
@@ -230,6 +269,7 @@ class BreachAgent:
                         "expected_effect": expected_effect,
                         "validator_messages": [f"model call failed: {_safe_exception_text(exc)}"],
                         "validator_message_sets": validator_message_sets,
+                        "proposal_attempts": proposal_attempts,
                         "repair_used": repair_used, "steps": steps, **totals}
             latency = int((time.monotonic() - started) * 1000)
             response_obj = _response_dump(response)
@@ -263,13 +303,20 @@ class BreachAgent:
                             summary = tool_result
                     elif tool_name == "propose_action":
                         proposal_seen = True
+                        candidate_narrative = tool_input.get("narrative")
+                        attempt = {"narrative": _safe_report_text(candidate_narrative)
+                                   if isinstance(candidate_narrative, str) else None,
+                                   "validator_messages": []}
                         if not summary:
                             summary_call_id = f"validator-summary-{steps}"
                             summary, raw_summary = self._get_tool("get_book_summary", {}, breach, facts, summary_call_id)
                             self._audit(bid, steps, "get_book_summary", {}, raw_summary)
                         proposal, errors = validate_proposal(tool_input, facts, breach, summary, latest_contributions,
                                                              seen_ids, seen_security_ids)
-                        validator_message_sets.append(errors)
+                        safe_errors = [_safe_report_text(message) for message in errors]
+                        validator_message_sets.append(safe_errors)
+                        attempt["validator_messages"] = safe_errors
+                        proposal_attempts.append(attempt)
                         if errors:
                             final_validator_messages = errors
                             feedback = _repair_feedback(errors)
@@ -305,12 +352,14 @@ class BreachAgent:
         if validated_proposal is None:
             if validator_message_sets:
                 return {"status": "FLAGGED", "proposalId": None, "expected_effect": expected_effect,
-                        "validator_messages": final_validator_messages,
+                        "validator_messages": [_safe_report_text(message) for message in final_validator_messages],
                         "validator_message_sets": validator_message_sets,
+                        "proposal_attempts": proposal_attempts,
                         "repair_used": repair_used, "steps": steps, **totals}
             return {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None, "expected_effect": expected_effect,
                     "validator_messages": ["no valid propose_action call within 8 steps"],
                     "validator_message_sets": validator_message_sets,
+                    "proposal_attempts": proposal_attempts,
                     "repair_used": repair_used, "steps": steps, **totals}
         action = validated_proposal.action.model_dump(exclude_none=True)
         rationale = rendered_narrative(validated_proposal.narrative, facts)
@@ -320,6 +369,7 @@ class BreachAgent:
         if self.dry_run:
             return {"status": "DRY_RUN", "proposalId": None, "expected_effect": expected_effect,
                     "validator_messages": [], "validator_message_sets": validator_message_sets,
+                    "proposal_attempts": proposal_attempts,
                     "repair_used": repair_used, "steps": steps, "proposal": body,
                     "audit_rows": self.audit_rows[audit_start:], **totals}
         response, _raw, status = self.service.post_json("/api/v1/proposals", body)
@@ -327,10 +377,29 @@ class BreachAgent:
         return {"status": "PROPOSED", "proposalId": proposal_id, "httpStatus": status,
                 "expected_effect": expected_effect, "validator_messages": [],
                 "validator_message_sets": validator_message_sets,
+                "proposal_attempts": proposal_attempts,
                 "repair_used": repair_used, "steps": steps, **totals}
 
+    def _write_report(self, report):
+        outdir = self.runs_dir or (Path(__file__).resolve().parents[1] / "runs")
+        outdir.mkdir(parents=True, exist_ok=True)
+        report_path = outdir / f"{self.agent_run_id}.json"
+        report["reportPath"] = str(report_path)
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        return report
+
     def run(self, as_of, book):
-        breaches, proposals = self._preflight(as_of, book)
+        try:
+            breaches, proposals = self._preflight(as_of, book)
+        except PreflightTimeout:
+            empty_totals = {"breaches": 0, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
+            self._write_report({"agentRunId": self.agent_run_id, "asOf": as_of, "book": book,
+                                "model": self.model, "promptVersion": self.prompt_version,
+                                "preflightStatus": "TIMEOUT",
+                                "preflightMessage": "preflight timeout – no model calls",
+                                "breaches": [], "totals": empty_totals, "dryRun": self.dry_run,
+                                "costEstimate": _cost_estimate(self.model, empty_totals)})
+            raise
         already = {p.get("breachId"): p for p in proposals if p.get("breachId")}
         if self.max_breaches is not None:
             breaches = breaches[:self.max_breaches]
@@ -341,6 +410,7 @@ class BreachAgent:
                 results.append({"breachId": bid, "measure": breach.get("measure"), "name": breach.get("name"),
                                 "status": "ALREADY_PROPOSED", "proposalId": already[bid].get("proposalId"),
                                 "validator_messages": [], "validator_message_sets": [], "repair_used": False,
+                                "proposal_attempts": [],
                                 "steps": 0, "input_tokens": 0, "output_tokens": 0,
                                 "latency_ms": 0})
                 continue
@@ -349,15 +419,13 @@ class BreachAgent:
             except Exception as exc:
                 result = {"status": "EXPLANATION_UNAVAILABLE", "proposalId": None,
                           "validator_messages": [f"explanation failed closed: {type(exc).__name__}"],
-                          "validator_message_sets": [], "repair_used": False,
+                          "validator_message_sets": [], "proposal_attempts": [], "repair_used": False,
                           "steps": 0, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
             results.append({"breachId": bid, "measure": breach.get("measure"), "name": breach.get("name"), **result})
-        report = {"agentRunId": self.agent_run_id, "asOf": as_of, "book": book, "breaches": results,
-                  "totals": {"breaches": len(results), "input_tokens": sum(r.get("input_tokens", 0) for r in results),
-                             "output_tokens": sum(r.get("output_tokens", 0) for r in results),
-                             "latency_ms": sum(r.get("latency_ms", 0) for r in results)},
-                  "dryRun": self.dry_run}
-        outdir = Path(__file__).resolve().parents[1] / "runs"
-        outdir.mkdir(parents=True, exist_ok=True)
-        (outdir / f"{self.agent_run_id}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-        return report
+        totals = {"breaches": len(results), "input_tokens": sum(r.get("input_tokens", 0) for r in results),
+                  "output_tokens": sum(r.get("output_tokens", 0) for r in results),
+                  "latency_ms": sum(r.get("latency_ms", 0) for r in results)}
+        report = {"agentRunId": self.agent_run_id, "asOf": as_of, "book": book, "model": self.model,
+                  "promptVersion": self.prompt_version, "breaches": results, "totals": totals,
+                  "costEstimate": _cost_estimate(self.model, totals), "dryRun": self.dry_run}
+        return self._write_report(report)
