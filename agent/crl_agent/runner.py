@@ -9,7 +9,7 @@ from pathlib import Path
 from .grounding import collect_identifiers, rendered_narrative, validate_proposal
 from .tool_schema import build_proposal_input_schema
 
-PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v3.md"
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "breach_explainer_v4.md"
 DEFAULT_MODEL = "claude-haiku-5-5"
 PRICING_SOURCE_URL = "https://www.anthropic.com/claude/haiku"
 PRICING_CHECKED = "2026-12-14"
@@ -132,12 +132,12 @@ class BreachAgent:
         self.model = model
         self.prompt_path = Path(prompt_path)
         self.prompt = self.prompt_path.read_text(encoding="utf-8")
-        self.prompt_version = "breach_explainer_v3:" + sha256(self.prompt.encode("utf-8"))[:12]
+        self.prompt_version = "breach_explainer_v4:" + sha256(self.prompt.encode("utf-8"))[:12]
         self.dry_run = dry_run
         self.max_breaches = max_breaches
         self.poll_interval = poll_interval
         if poll_timeout is None:
-            poll_timeout = float(os.getenv("CRL_AGENT_POLL_TIMEOUT_S", "240"))
+            poll_timeout = float(os.getenv("CRL_AGENT_POLL_TIMEOUT_S", "600"))
         if poll_timeout <= 0:
             raise ValueError("CRL_AGENT_POLL_TIMEOUT_S must be positive")
         self.poll_timeout = poll_timeout

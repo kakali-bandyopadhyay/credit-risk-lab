@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from .schemas import ProposalAction
 
 FACT_TOKEN = re.compile(r"\{f:([A-Za-z0-9_-]+)\}")
+BARE_FACT_TOKEN = re.compile(r"\{([A-Za-z0-9_-]+)\}")
 NUMBER = re.compile(r"\d")
 ID_LIKE = re.compile(r"(?<![A-Za-z0-9_-])(?:SEC-\d+|POS-\d+)(?![A-Za-z0-9_-])")
 LABELS = {"IG", "HY", "AA", "A", "BBB", "BB", "B", "CCC", "VAR_99", "ES_975",
@@ -14,16 +15,22 @@ DISPLAY_DP = {"USD": 0, "USD/bp": 0, "bp": 1, "%": 2, "count": 0, "years": 2}
 
 
 def collect_identifiers(value, seen_ids=None, seen_security_ids=None):
-    """Collect only identifier-shaped values actually present in breach/tool data."""
+    """Collect exact security names and identifier-shaped values present in breach/tool data."""
     seen_ids = seen_ids if seen_ids is not None else set()
     seen_security_ids = seen_security_ids if seen_security_ids is not None else set()
     if isinstance(value, Mapping):
         for key, child in value.items():
-            if isinstance(child, str) and key in {"securityId", "security_id", "positionId", "position_id", "name", "driver"}:
-                for match in ID_LIKE.finditer(child):
-                    seen_ids.add(match.group(0))
-                    if match.group(0).startswith("SEC-"):
-                        seen_security_ids.add(match.group(0))
+            if isinstance(child, str):
+                if key in {"securityName", "security_name"}:
+                    seen_ids.add(child)
+                if key in {"securityId", "security_id"}:
+                    seen_ids.add(child)
+                    seen_security_ids.add(child)
+                if key in {"securityId", "security_id", "positionId", "position_id", "name", "driver"}:
+                    for match in ID_LIKE.finditer(child):
+                        seen_ids.add(match.group(0))
+                        if match.group(0).startswith("SEC-"):
+                            seen_security_ids.add(match.group(0))
             collect_identifiers(child, seen_ids, seen_security_ids)
     elif isinstance(value, (list, tuple)):
         for child in value:
@@ -54,10 +61,24 @@ def _offending_numeric_tokens(text):
     return tokens
 
 
+def _normalize_known_bare_fact_tokens(candidate, facts):
+    if not isinstance(candidate, Mapping) or not isinstance(candidate.get("narrative"), str):
+        return candidate
+    normalized = dict(candidate)
+
+    def replace(match):
+        key = match.group(1)
+        return "{f:" + key + "}" if key in facts else match.group(0)
+
+    normalized["narrative"] = BARE_FACT_TOKEN.sub(replace, candidate["narrative"])
+    return normalized
+
+
 def validate_proposal(candidate, facts, breach, book_summary, contributions,
                       seen_ids=None, seen_security_ids=None):
     """Return validator messages; an empty list means proposal is grounded and consistent."""
     messages = []
+    candidate = _normalize_known_bare_fact_tokens(candidate, facts)
     try:
         proposal = ProposalAction.model_validate(candidate)
     except Exception as exc:
@@ -89,6 +110,9 @@ def validate_proposal(candidate, facts, breach, book_summary, contributions,
         return None, schema_messages
     for key in FACT_TOKEN.findall(proposal.narrative):
         if key not in facts:
+            messages.append(f"unknown fact key: {key}")
+    for key in BARE_FACT_TOKEN.findall(proposal.narrative):
+        if key.startswith("f") and key[1:].isdigit() and key not in facts:
             messages.append(f"unknown fact key: {key}")
     for driver in proposal.top_drivers:
         if driver.fact_key not in facts:

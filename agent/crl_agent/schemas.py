@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -32,7 +32,10 @@ class ProposalAction(BaseModel):
     top_drivers: list[Driver] = Field(min_length=1, max_length=3, description="One to three drivers grounded in tool-returned facts.")
     action: Action = Field(description="Exactly one risk-reducing trade for this breach.")
     confidence: Literal["LOW", "MEDIUM", "HIGH"] = Field(description="Confidence in the explanation and proposed action.")
-    open_questions: list[str] = Field(max_length=3, description="Unresolved questions for the human reviewer; empty if none.")
+    open_questions: list[Annotated[str, Field(max_length=200)]] = Field(
+        max_length=3,
+        description="0–3 questions, each at most 200 characters; empty if none.",
+    )
 
     @model_validator(mode="after")
     def word_count(self):
