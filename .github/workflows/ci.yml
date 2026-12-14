@@ -21,5 +21,7 @@ jobs:
         run: chmod +x mvnw && ./mvnw -B verify
       - name: Install pipeline requirements
         run: python -m pip install -r pipelines/requirements.txt
+      - name: Install agent requirements
+        run: python -m pip install -r agent/requirements.txt
       - name: Python smoke test
         run: python -m pytest -W error -q

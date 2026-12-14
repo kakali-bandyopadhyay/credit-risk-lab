@@ -1,0 +1,60 @@
+{
+  "available": true,
+  "drivers": [
+    {
+      "driver": "POS-092",
+      "rank": {
+        "value": 1.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 20488935.087394506,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "POS-092",
+      "rank": {
+        "value": 2.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 19290318.145268146,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "POS-092",
+      "rank": {
+        "value": 3.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 18335389.499320425,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "POS-092",
+      "rank": {
+        "value": 4.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 17203283.744372506,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "POS-092",
+      "rank": {
+        "value": 5.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 15829573.437735008,
+        "unit": "USD"
+      }
+    }
+  ]
+}

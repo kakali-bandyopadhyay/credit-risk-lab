@@ -1,0 +1,27 @@
+{
+  "asOf": "2026-12-03",
+  "book": "SYNTHETIC-CDS",
+  "limitsVersion": "limits-v0.2-synthetic",
+  "limits": {
+    "IG_CS01": {
+      "value": 795000.0,
+      "unit": "USD/bp"
+    },
+    "ES_975": {
+      "value": 1750000.0,
+      "unit": "USD"
+    },
+    "HY_CS01": {
+      "value": 45000.0,
+      "unit": "USD/bp"
+    },
+    "JTD_SINGLE_NAME": {
+      "value": 75000000.0,
+      "unit": "USD"
+    },
+    "VAR_99": {
+      "value": 1400000.0,
+      "unit": "USD"
+    }
+  }
+}

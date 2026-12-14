@@ -1,0 +1,24 @@
+{
+  "asOf": "2026-12-03",
+  "book": "SYNTHETIC-CDS",
+  "positions": {
+    "value": 125.0,
+    "unit": "count"
+  },
+  "net_cs01": {
+    "value": 489046.3717895554,
+    "unit": "USD/bp"
+  },
+  "ig_cs01": {
+    "value": 635286.8865665677,
+    "unit": "USD/bp"
+  },
+  "hy_cs01": {
+    "value": -146240.5147770123,
+    "unit": "USD/bp"
+  },
+  "gross_notional": {
+    "value": 1852000000.0,
+    "unit": "USD"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "available": true,
+  "drivers": [
+    {
+      "driver": "B",
+      "rank": {
+        "value": 1.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 525816.281745113,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "BBB",
+      "rank": {
+        "value": 2.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 426626.008530211,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "BB",
+      "rank": {
+        "value": 3.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 307928.487656385,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "A",
+      "rank": {
+        "value": 4.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 198997.318714121,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "AA",
+      "rank": {
+        "value": 5.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 10118.840145854,
+        "unit": "USD"
+      }
+    },
+    {
+      "driver": "CCC",
+      "rank": {
+        "value": 6.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -56247.6327650157,
+        "unit": "USD"
+      }
+    }
+  ]
+}

@@ -1,0 +1,555 @@
+{
+  "available": true,
+  "drivers": [
+    {
+      "driver": "SEC-096",
+      "rank": {
+        "value": 1.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 62293.799474148895,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-092",
+      "rank": {
+        "value": 2.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -59468.587679103715,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-093",
+      "rank": {
+        "value": 3.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 56300.602028973866,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-086",
+      "rank": {
+        "value": 4.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -55803.26621560054,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-084",
+      "rank": {
+        "value": 5.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -55216.83754475252,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-104",
+      "rank": {
+        "value": 6.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 53098.90421509638,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-106",
+      "rank": {
+        "value": 7.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 50346.51314995391,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-085",
+      "rank": {
+        "value": 8.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 47141.19303007831,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-090",
+      "rank": {
+        "value": 9.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 46668.56258462521,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-117",
+      "rank": {
+        "value": 10.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -46388.0867892176,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-083",
+      "rank": {
+        "value": 11.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -43808.084647133306,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-099",
+      "rank": {
+        "value": 12.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -42944.53874541202,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-108",
+      "rank": {
+        "value": 13.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -40077.71956400649,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-105",
+      "rank": {
+        "value": 14.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -36526.06658455945,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-082",
+      "rank": {
+        "value": 15.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -34171.65712576965,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-112",
+      "rank": {
+        "value": 16.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -33981.975520823675,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-100",
+      "rank": {
+        "value": 17.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -33817.81123975513,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-109",
+      "rank": {
+        "value": 18.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -31022.564218650077,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-101",
+      "rank": {
+        "value": 19.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -30695.778886634624,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-118",
+      "rank": {
+        "value": 20.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -29456.174406361104,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-111",
+      "rank": {
+        "value": 21.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 28703.869905023428,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-113",
+      "rank": {
+        "value": 22.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -27821.164153730322,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-076",
+      "rank": {
+        "value": 23.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 25955.59834577283,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-107",
+      "rank": {
+        "value": 24.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 24722.706062099576,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-079",
+      "rank": {
+        "value": 25.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 22509.057882764726,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-078",
+      "rank": {
+        "value": 26.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -22240.926667350053,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-115",
+      "rank": {
+        "value": 27.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 21577.592727837386,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-091",
+      "rank": {
+        "value": 28.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 20833.720130918722,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-088",
+      "rank": {
+        "value": 29.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -20539.77014051279,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-125",
+      "rank": {
+        "value": 30.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -20322.76793682715,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-094",
+      "rank": {
+        "value": 31.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -19555.270521349623,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-110",
+      "rank": {
+        "value": 32.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 18544.78158372981,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-103",
+      "rank": {
+        "value": 33.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -18462.197562128364,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-119",
+      "rank": {
+        "value": 34.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -17413.89690102497,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-095",
+      "rank": {
+        "value": 35.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -16298.8283228043,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-087",
+      "rank": {
+        "value": 36.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 16089.217634518252,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-089",
+      "rank": {
+        "value": 37.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 15810.30952408386,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-077",
+      "rank": {
+        "value": 38.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 14404.532457010559,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-124",
+      "rank": {
+        "value": 39.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 13112.69092967012,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-102",
+      "rank": {
+        "value": 40.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -12864.951412106224,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-097",
+      "rank": {
+        "value": 41.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -12629.364127482811,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-081",
+      "rank": {
+        "value": 42.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 12243.690511697525,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-080",
+      "rank": {
+        "value": 43.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": -12149.863683382573,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-122",
+      "rank": {
+        "value": 44.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 11529.288743070327,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-116",
+      "rank": {
+        "value": 45.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 11424.43164226992,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-121",
+      "rank": {
+        "value": 46.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 11362.498028202215,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-098",
+      "rank": {
+        "value": 47.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 11275.780372509325,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-114",
+      "rank": {
+        "value": 48.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 11006.679700996508,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-120",
+      "rank": {
+        "value": 49.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 10504.32957497146,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "driver": "SEC-123",
+      "rank": {
+        "value": 50.0,
+        "unit": "count"
+      },
+      "contribution": {
+        "value": 9977.285579443676,
+        "unit": "USD/bp"
+      }
+    }
+  ]
+}

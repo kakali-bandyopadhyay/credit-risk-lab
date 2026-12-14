@@ -39,3 +39,5 @@ The generated data is synthetic. FRED's ICE BofA OAS observations are converted 
 Agent and approver writes use the `X-CRL-Token` header. Set `CRL_AGENT_TOKEN` and `CRL_APPROVER_TOKEN` in the local environment; the example file intentionally leaves both values blank.
 
 See [`docs/LIMITS.md`](docs/LIMITS.md) and [`docs/UNITS.md`](docs/UNITS.md) for definitions and units.
+
+See [`agent/README.md`](agent/README.md) for the recommend-only breach agent.

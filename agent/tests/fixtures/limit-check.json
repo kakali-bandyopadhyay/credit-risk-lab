@@ -1,0 +1,1954 @@
+{
+  "asOf": "2026-12-03",
+  "book": "SYNTHETIC-CDS",
+  "limitsVersion": "limits-v0.2-synthetic",
+  "varRunId": "dbbb4c2052b2b21a6a812ff846c695b0ad36568b68f8e39505de4f7561737f58",
+  "checks": [
+    {
+      "measure": "VAR_99",
+      "name": "BOOK",
+      "status": "BREACH",
+      "value": {
+        "value": 1413239.30402667,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 1400000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 13239.304026670055,
+        "unit": "USD"
+      },
+      "breachId": "br_7c9f41c8a97d255f8c71"
+    },
+    {
+      "measure": "ES_975",
+      "name": "BOOK",
+      "status": "OK",
+      "value": {
+        "value": 1513186.56535427,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 1750000.0,
+        "unit": "USD"
+      }
+    },
+    {
+      "measure": "IG_CS01",
+      "name": "IG",
+      "status": "OK",
+      "value": {
+        "value": 635286.8865665677,
+        "unit": "USD/bp"
+      },
+      "limit": {
+        "value": 795000.0,
+        "unit": "USD/bp"
+      }
+    },
+    {
+      "measure": "HY_CS01",
+      "name": "HY",
+      "status": "BREACH",
+      "value": {
+        "value": -146240.5147770123,
+        "unit": "USD/bp"
+      },
+      "limit": {
+        "value": 45000.0,
+        "unit": "USD/bp"
+      },
+      "excess": {
+        "value": 101240.51477701229,
+        "unit": "USD/bp"
+      },
+      "breachId": "br_19c0958239685f70888f"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-001",
+      "status": "OK",
+      "value": {
+        "value": 54988009.058951825,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 001"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-002",
+      "status": "OK",
+      "value": {
+        "value": 54571158.32942216,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 002"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-003",
+      "status": "OK",
+      "value": {
+        "value": -66834181.26248649,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 003"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-004",
+      "status": "OK",
+      "value": {
+        "value": 38197090.40621195,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 004"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-005",
+      "status": "OK",
+      "value": {
+        "value": -30260118.732555397,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 005"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-006",
+      "status": "OK",
+      "value": {
+        "value": 74166768.87815207,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 006"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-007",
+      "status": "OK",
+      "value": {
+        "value": -60811137.02045725,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 007"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-008",
+      "status": "OK",
+      "value": {
+        "value": -24776361.166348472,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 008"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-009",
+      "status": "OK",
+      "value": {
+        "value": -24469581.511732362,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 009"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-010",
+      "status": "OK",
+      "value": {
+        "value": -28246043.201099172,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 010"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-011",
+      "status": "OK",
+      "value": {
+        "value": -37254174.44701332,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 011"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-012",
+      "status": "OK",
+      "value": {
+        "value": 69891002.64997777,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 012"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-013",
+      "status": "OK",
+      "value": {
+        "value": 23994738.8155709,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 013"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-014",
+      "status": "OK",
+      "value": {
+        "value": -27837275.745945744,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 014"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-015",
+      "status": "OK",
+      "value": {
+        "value": -60544330.054776356,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 015"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-016",
+      "status": "OK",
+      "value": {
+        "value": -15151947.949414786,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 016"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-017",
+      "status": "OK",
+      "value": {
+        "value": -58739519.04475636,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 017"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-018",
+      "status": "OK",
+      "value": {
+        "value": -57473080.67441225,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 018"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-019",
+      "status": "OK",
+      "value": {
+        "value": 18398485.01414917,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 019"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-020",
+      "status": "OK",
+      "value": {
+        "value": -29426294.986711394,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 020"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-021",
+      "status": "OK",
+      "value": {
+        "value": -75032286.85571411,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 021"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-022",
+      "status": "OK",
+      "value": {
+        "value": -24504437.158855025,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 022"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-023",
+      "status": "OK",
+      "value": {
+        "value": -30208160.516606845,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 023"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-024",
+      "status": "OK",
+      "value": {
+        "value": -45812933.01173819,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 024"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-025",
+      "status": "OK",
+      "value": {
+        "value": -42856122.0549124,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 025"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-026",
+      "status": "OK",
+      "value": {
+        "value": 18360334.458013527,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 026"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-027",
+      "status": "OK",
+      "value": {
+        "value": 61613173.44517496,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 027"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-028",
+      "status": "OK",
+      "value": {
+        "value": -21325911.540109314,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 028"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-029",
+      "status": "OK",
+      "value": {
+        "value": 60231649.680426195,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 029"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-030",
+      "status": "OK",
+      "value": {
+        "value": 51317379.58869451,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 030"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-031",
+      "status": "OK",
+      "value": {
+        "value": -49800267.64490645,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 031"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-032",
+      "status": "OK",
+      "value": {
+        "value": 49395042.79872064,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 032"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-033",
+      "status": "OK",
+      "value": {
+        "value": 51431767.61004094,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 033"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-034",
+      "status": "OK",
+      "value": {
+        "value": -62631080.2781616,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 034"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-035",
+      "status": "OK",
+      "value": {
+        "value": -45811186.48362767,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 035"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-036",
+      "status": "OK",
+      "value": {
+        "value": 39544715.96524969,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 036"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-037",
+      "status": "OK",
+      "value": {
+        "value": -28929981.442368962,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 037"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-038",
+      "status": "OK",
+      "value": {
+        "value": -58955986.57794091,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 038"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-039",
+      "status": "OK",
+      "value": {
+        "value": -17995040.289911676,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 039"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-040",
+      "status": "OK",
+      "value": {
+        "value": -17543048.603247862,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 040"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-041",
+      "status": "OK",
+      "value": {
+        "value": -20432567.48495567,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 041"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-042",
+      "status": "OK",
+      "value": {
+        "value": -38471837.224000044,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 042"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-043",
+      "status": "OK",
+      "value": {
+        "value": -17861635.283249576,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 043"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-044",
+      "status": "OK",
+      "value": {
+        "value": 59242283.71596312,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 044"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-045",
+      "status": "OK",
+      "value": {
+        "value": -53453817.18808323,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 045"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-046",
+      "status": "OK",
+      "value": {
+        "value": -54134368.62546077,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 046"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-047",
+      "status": "OK",
+      "value": {
+        "value": -31733456.172562093,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 047"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-048",
+      "status": "OK",
+      "value": {
+        "value": -73660854.56601134,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 048"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-049",
+      "status": "OK",
+      "value": {
+        "value": -56360161.83780865,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 049"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-050",
+      "status": "OK",
+      "value": {
+        "value": -52531516.25115384,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 050"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-051",
+      "status": "OK",
+      "value": {
+        "value": -44406049.31516363,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 051"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-052",
+      "status": "OK",
+      "value": {
+        "value": 14880813.051789701,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 052"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-053",
+      "status": "OK",
+      "value": {
+        "value": -64738277.47240651,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 053"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-054",
+      "status": "OK",
+      "value": {
+        "value": -33984230.308075905,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 054"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-055",
+      "status": "OK",
+      "value": {
+        "value": -17601328.977657206,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 055"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-056",
+      "status": "OK",
+      "value": {
+        "value": -71266676.27864555,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 056"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-057",
+      "status": "OK",
+      "value": {
+        "value": 62928716.04912976,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 057"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-058",
+      "status": "OK",
+      "value": {
+        "value": -16714625.267614845,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 058"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-059",
+      "status": "OK",
+      "value": {
+        "value": -60764451.12494508,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 059"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-060",
+      "status": "OK",
+      "value": {
+        "value": -53656419.809355885,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 060"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-061",
+      "status": "OK",
+      "value": {
+        "value": -44435705.340251304,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 061"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-062",
+      "status": "OK",
+      "value": {
+        "value": 73006991.39263257,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 062"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-063",
+      "status": "OK",
+      "value": {
+        "value": -44722801.11595683,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 063"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-064",
+      "status": "OK",
+      "value": {
+        "value": 57674596.857216105,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 064"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-065",
+      "status": "OK",
+      "value": {
+        "value": 65979657.39173393,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 065"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-066",
+      "status": "OK",
+      "value": {
+        "value": 30075774.471578803,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 066"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-067",
+      "status": "OK",
+      "value": {
+        "value": 23161594.309123512,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 067"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-068",
+      "status": "OK",
+      "value": {
+        "value": 74033035.07215522,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 068"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-069",
+      "status": "OK",
+      "value": {
+        "value": -63323271.48686986,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 069"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-070",
+      "status": "OK",
+      "value": {
+        "value": -20129035.99177646,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 070"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-071",
+      "status": "OK",
+      "value": {
+        "value": 74485292.33339968,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 071"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-072",
+      "status": "OK",
+      "value": {
+        "value": -60278561.0531652,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 072"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-073",
+      "status": "OK",
+      "value": {
+        "value": -65443725.12483828,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 073"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-074",
+      "status": "OK",
+      "value": {
+        "value": 41535725.66971797,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 074"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-075",
+      "status": "OK",
+      "value": {
+        "value": -36176536.39753831,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 075"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-076",
+      "status": "OK",
+      "value": {
+        "value": -39894050.951784626,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 076"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-077",
+      "status": "OK",
+      "value": {
+        "value": -22007396.75658512,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 077"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-078",
+      "status": "OK",
+      "value": {
+        "value": 34900739.978582285,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 078"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-079",
+      "status": "OK",
+      "value": {
+        "value": -33908064.65072295,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 079"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-080",
+      "status": "OK",
+      "value": {
+        "value": 18485171.88587348,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 080"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-081",
+      "status": "OK",
+      "value": {
+        "value": -18578538.996141843,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 081"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-082",
+      "status": "OK",
+      "value": {
+        "value": 51909826.76519525,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 082"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-083",
+      "status": "OK",
+      "value": {
+        "value": 69116423.5440433,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 083"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-084",
+      "status": "BREACH",
+      "value": {
+        "value": 85621149.71334623,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 10621149.713346228,
+        "unit": "USD"
+      },
+      "breachId": "br_a986d33369ab5e5ad394",
+      "securityName": "Security 084"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-085",
+      "status": "OK",
+      "value": {
+        "value": -72483719.49423453,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 085"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-086",
+      "status": "BREACH",
+      "value": {
+        "value": 87455743.77849488,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 12455743.77849488,
+        "unit": "USD"
+      },
+      "breachId": "br_84febb3ef81ff5a52124",
+      "securityName": "Security 086"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-087",
+      "status": "OK",
+      "value": {
+        "value": -24957021.10103148,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 087"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-088",
+      "status": "OK",
+      "value": {
+        "value": 31939975.211805165,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 088"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-089",
+      "status": "OK",
+      "value": {
+        "value": -24675402.716753885,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 089"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-090",
+      "status": "OK",
+      "value": {
+        "value": -72009457.51943871,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 090"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-091",
+      "status": "OK",
+      "value": {
+        "value": -32236220.290506117,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 091"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-092",
+      "status": "BREACH",
+      "value": {
+        "value": 91147499.91409059,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 16147499.914090589,
+        "unit": "USD"
+      },
+      "breachId": "br_95231d6b50c99cf9dac7",
+      "securityName": "Security 092"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-093",
+      "status": "OK",
+      "value": {
+        "value": -87959677.56545618,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 093"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-094",
+      "status": "OK",
+      "value": {
+        "value": 29691219.24295626,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 094"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-095",
+      "status": "OK",
+      "value": {
+        "value": 25167973.77272135,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 095"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-096",
+      "status": "OK",
+      "value": {
+        "value": -93959952.8343778,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 096"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-097",
+      "status": "OK",
+      "value": {
+        "value": 18960764.589992285,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 097"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-098",
+      "status": "OK",
+      "value": {
+        "value": -17607785.488793533,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 098"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-099",
+      "status": "OK",
+      "value": {
+        "value": 65753368.22722103,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 099"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-100",
+      "status": "OK",
+      "value": {
+        "value": 54036854.62822138,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 100"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-101",
+      "status": "OK",
+      "value": {
+        "value": 48412169.02085225,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 101"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-102",
+      "status": "OK",
+      "value": {
+        "value": 20451662.587432917,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 102"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-103",
+      "status": "OK",
+      "value": {
+        "value": 29818582.641280137,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 103"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-104",
+      "status": "OK",
+      "value": {
+        "value": -84697888.46559556,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 104"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-105",
+      "status": "OK",
+      "value": {
+        "value": 58023486.52403535,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 105"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-106",
+      "status": "OK",
+      "value": {
+        "value": -81858562.28122094,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 106"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-107",
+      "status": "OK",
+      "value": {
+        "value": -41043799.44904347,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 107"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-108",
+      "status": "OK",
+      "value": {
+        "value": 64085663.24960478,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 108"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-109",
+      "status": "OK",
+      "value": {
+        "value": 52291202.91861074,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 109"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-110",
+      "status": "OK",
+      "value": {
+        "value": -29903892.78028788,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 110"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-111",
+      "status": "OK",
+      "value": {
+        "value": -45158306.700696126,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 111"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-112",
+      "status": "OK",
+      "value": {
+        "value": 55400333.75378545,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 112"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-113",
+      "status": "OK",
+      "value": {
+        "value": 45453192.83239132,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 113"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-114",
+      "status": "OK",
+      "value": {
+        "value": -18516792.26281859,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 114"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-115",
+      "status": "OK",
+      "value": {
+        "value": -35419314.07327,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 115"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-116",
+      "status": "OK",
+      "value": {
+        "value": -18957964.037169605,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 116"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-117",
+      "status": "BREACH",
+      "value": {
+        "value": 76556466.87779893,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 1556466.8777989298,
+        "unit": "USD"
+      },
+      "breachId": "br_55059bfd97fa12797932",
+      "securityName": "Security 117"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-118",
+      "status": "OK",
+      "value": {
+        "value": 50617239.83886314,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 118"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-119",
+      "status": "OK",
+      "value": {
+        "value": 36754951.70436299,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 119"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-120",
+      "status": "OK",
+      "value": {
+        "value": -28805891.353954524,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 120"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-121",
+      "status": "OK",
+      "value": {
+        "value": -28697430.609460242,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 121"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-122",
+      "status": "OK",
+      "value": {
+        "value": -28194832.52662329,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 122"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-123",
+      "status": "OK",
+      "value": {
+        "value": -22963246.242767338,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 123"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-124",
+      "status": "OK",
+      "value": {
+        "value": -31918060.594511252,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 124"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-125",
+      "status": "OK",
+      "value": {
+        "value": 43907752.53403579,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "securityName": "Security 125"
+    }
+  ],
+  "breaches": [
+    {
+      "measure": "VAR_99",
+      "name": "BOOK",
+      "status": "BREACH",
+      "value": {
+        "value": 1413239.30402667,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 1400000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 13239.304026670055,
+        "unit": "USD"
+      },
+      "breachId": "br_7c9f41c8a97d255f8c71"
+    },
+    {
+      "measure": "HY_CS01",
+      "name": "HY",
+      "status": "BREACH",
+      "value": {
+        "value": -146240.5147770123,
+        "unit": "USD/bp"
+      },
+      "limit": {
+        "value": 45000.0,
+        "unit": "USD/bp"
+      },
+      "excess": {
+        "value": 101240.51477701229,
+        "unit": "USD/bp"
+      },
+      "breachId": "br_19c0958239685f70888f"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-084",
+      "status": "BREACH",
+      "value": {
+        "value": 85621149.71334623,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 10621149.713346228,
+        "unit": "USD"
+      },
+      "breachId": "br_a986d33369ab5e5ad394",
+      "securityName": "Security 084"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-086",
+      "status": "BREACH",
+      "value": {
+        "value": 87455743.77849488,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 12455743.77849488,
+        "unit": "USD"
+      },
+      "breachId": "br_84febb3ef81ff5a52124",
+      "securityName": "Security 086"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-092",
+      "status": "BREACH",
+      "value": {
+        "value": 91147499.91409059,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 16147499.914090589,
+        "unit": "USD"
+      },
+      "breachId": "br_95231d6b50c99cf9dac7",
+      "securityName": "Security 092"
+    },
+    {
+      "measure": "JTD_SINGLE_NAME",
+      "name": "SEC-117",
+      "status": "BREACH",
+      "value": {
+        "value": 76556466.87779893,
+        "unit": "USD"
+      },
+      "limit": {
+        "value": 75000000.0,
+        "unit": "USD"
+      },
+      "excess": {
+        "value": 1556466.8777989298,
+        "unit": "USD"
+      },
+      "breachId": "br_55059bfd97fa12797932",
+      "securityName": "Security 117"
+    }
+  ]
+}

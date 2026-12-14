@@ -1,5 +1,6 @@
 .env
 /runs/
+/agent/runs/
 /data/
 *.db
 target/
