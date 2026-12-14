@@ -11,8 +11,9 @@ class LimitsCatalogTest {
     @Test void loadsSyntheticLimitsFromJacksonYaml() throws Exception {
         var catalog=new LimitsCatalog(new DefaultResourceLoader(),"classpath:limits/limits.yaml");
         catalog.afterPropertiesSet();
-        assertThat(catalog.version()).isEqualTo("limits-v0.1-synthetic");
+        assertThat(catalog.version()).isEqualTo("limits-v0.2-synthetic");
         assertThat(catalog.forBook("SYNTHETIC-CDS").ig_cs01_limit()).isEqualTo(795000.0);
+        assertThat(catalog.forBook("SYNTHETIC-CDS").jtd_single_name_limit()).isEqualTo(75000000.0);
     }
     @Test void rejectsMissingAndNegativeLimits() throws Exception {
         var missing=Files.createTempFile("limits-missing",".yaml");
