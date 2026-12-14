@@ -1,0 +1,8 @@
+version: test-negative
+books:
+  TEST:
+    var_limit: -1
+    es_limit: 200
+    hy_cs01_limit: 3
+    ig_cs01_limit: 4
+    jtd_single_name_limit: 100

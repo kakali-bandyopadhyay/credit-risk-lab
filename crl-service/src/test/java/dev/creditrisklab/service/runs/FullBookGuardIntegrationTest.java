@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.creditrisklab.core.cds.CdsBootstrapper;
 import dev.creditrisklab.core.cds.CdsQuote;
+import dev.creditrisklab.service.limits.LimitsCatalog;
+import dev.creditrisklab.service.limits.LimitsModels.LimitCheckResponse;
+import dev.creditrisklab.service.limits.LimitsModels.ValueWithUnit;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -159,6 +163,44 @@ class FullBookGuardIntegrationTest {
                     buckets(done.results(), "VAR_CONTRIBUTION"), stresses(stress.results()), defaultName,
                     Duration.ofNanos(elapsed), processor, Runtime.getRuntime().availableProcessors());
         } finally { service.shutdown(); }
+    }
+
+    @Test void fullBookLimitsCheckLogsEveryMeasuredValueAndTopJtdNames() throws Exception {
+        loadFullBookData();
+        RunService service = service(4, Duration.ofMinutes(10));
+        try {
+            var request = mapper.readTree("{\"asOf\":\"2026-12-03\",\"book\":\"SYNTHETIC-CDS\"}");
+            var accepted = service.submit("var", request, false);
+            var done = await(service, accepted.view().runId(), Duration.ofMinutes(10));
+            assertThat(done.status()).isEqualTo("SUCCEEDED");
+
+            LimitsCatalog catalog = new LimitsCatalog(new DefaultResourceLoader(), "classpath:limits/limits.yaml");
+            catalog.afterPropertiesSet();
+            var limitService = new LimitsService(catalog, service, jdbc, mapper, new BookCurrency("USD"));
+            LimitCheckResponse report = limitService.checkResponse(AS_OF, "SYNTHETIC-CDS");
+            assertThat(report.varRunId()).isEqualTo(done.runId());
+            assertThat(report.checks()).isNotEmpty();
+            for (Map<String, Object> row : report.checks()) {
+                ValueWithUnit value = (ValueWithUnit) row.get("value");
+                ValueWithUnit limit = (ValueWithUnit) row.get("limit");
+                System.out.printf(Locale.ROOT, "LIMIT CHECK %s %s value=%.12f %s limit=%.12f %s status=%s breachId=%s%n",
+                        row.get("measure"), row.get("name"), value.value(), value.unit(), limit.value(), limit.unit(),
+                        row.get("status"), row.getOrDefault("breachId", "-"));
+            }
+            List<Map<String, Object>> topNames = report.checks().stream()
+                    .filter(row -> "JTD_SINGLE_NAME".equals(row.get("measure")))
+                    .sorted((left, right) -> Double.compare(
+                            ((ValueWithUnit) right.get("value")).value(), ((ValueWithUnit) left.get("value")).value()))
+                    .limit(3)
+                    .toList();
+            assertThat(topNames).hasSize(3);
+            for (Map<String, Object> row : topNames) {
+                System.out.printf(Locale.ROOT, "TOP JTD %s %s value=%.12f%n", row.get("name"),
+                        row.get("securityName"), ((ValueWithUnit) row.get("value")).value());
+            }
+        } finally {
+            service.shutdown();
+        }
     }
 
     private static boolean fullBookResourcesPresent() {

@@ -151,10 +151,7 @@ final class CreditRiskRunEngine {
         List<BookPosition> positions = positions(asOf, book);
         if (positions.isEmpty()) throw new IllegalArgumentException("book has no positions: " + book);
         List<String> scenarios = ids.isEmpty() ? List.of("IG100_HY300", "DECOMP_IG25_HY250", "DEFAULT_LARGEST_JTD_LOSS") : ids;
-        String defaultName = positions.stream().collect(java.util.stream.Collectors.groupingBy(BookPosition::securityId,
-                        TreeMap::new, java.util.stream.Collectors.summingDouble(p -> pricer.jtd(p.baseCurve(), p.position()))))
-                .entrySet().stream().min(Map.Entry.<String, Double>comparingByValue().thenComparing(Map.Entry::getKey))
-                .orElseThrow().getKey();
+        String defaultName = largestJtdName(positions);
         List<RunResult> out = new ArrayList<>();
         double maxHazard = 0.0;
         Map<String, Double> floorHits = new TreeMap<>();
@@ -198,16 +195,48 @@ final class CreditRiskRunEngine {
     }
 
     String defaultName(LocalDate asOf, String book) {
-        return positions(asOf, book).stream().collect(java.util.stream.Collectors.groupingBy(BookPosition::securityId,
-                        TreeMap::new, java.util.stream.Collectors.summingDouble(p -> pricer.jtd(p.baseCurve(), p.position()))))
-                .entrySet().stream().min(Map.Entry.<String, Double>comparingByValue().thenComparing(Map.Entry::getKey))
+        return largestJtdName(positions(asOf, book));
+    }
+
+    BookMeasures bookMeasures(LocalDate asOf, String book) {
+        List<BookPosition> positions = positions(asOf, book);
+        if (positions.isEmpty()) throw new IllegalArgumentException("book has no positions: " + book);
+        double igCs01 = 0.0, hyCs01 = 0.0, grossNotional = 0.0;
+        List<PositionMeasure> positionMeasures = new ArrayList<>();
+        Map<String, String> securityNames = new TreeMap<>();
+        java.util.Set<String> seenPositions = new java.util.HashSet<>();
+        for (BookPosition position : positions) {
+            double cs01 = position.cs01().values().stream().mapToDouble(Double::doubleValue).sum();
+            double jtdLoss = -pricer.jtd(position.baseCurve(), position.position());
+            if (seenPositions.add(position.positionId())) grossNotional += position.position().notional();
+            if (List.of("AA", "A", "BBB").contains(position.bucket())) igCs01 += cs01;
+            else hyCs01 += cs01;
+            securityNames.put(position.securityId(), position.securityName());
+            positionMeasures.add(new PositionMeasure(position.positionId(), position.securityId(),
+                    position.securityName(), position.bucket(), position.position().tenorYears(), cs01, jtdLoss,
+                    position.position().notional()));
+        }
+        Map<String, Double> jtdLosses = new TreeMap<>();
+        jtdByName(positions).forEach((securityId, signedJtd) -> jtdLosses.put(securityId, -signedJtd));
+        return new BookMeasures(positionMeasures, securityNames, jtdLosses, igCs01, hyCs01, grossNotional, seenPositions.size());
+    }
+
+    private String largestJtdName(List<BookPosition> positions) {
+        return jtdByName(positions).entrySet().stream()
+                .min(Map.Entry.<String, Double>comparingByValue().thenComparing(Map.Entry::getKey))
                 .orElseThrow().getKey();
+    }
+
+    private Map<String, Double> jtdByName(List<BookPosition> positions) {
+        return positions.stream().collect(java.util.stream.Collectors.groupingBy(BookPosition::securityId,
+                TreeMap::new, java.util.stream.Collectors.summingDouble(
+                        p -> pricer.jtd(p.baseCurve(), p.position()))));
     }
 
     private List<BookPosition> positions(LocalDate asOf, String book) {
         List<RawPosition> raw = jdbc.sql("""
                 SELECT p.position_id, p.security_id, p.side, p.notional, p.coupon_bp,
-                       s.rating, q.tenor_years, q.spread_bp
+                       s.name, s.rating, q.tenor_years, q.spread_bp
                 FROM position p
                 JOIN LATERAL security_as_of(p.security_id, :asOf, now()) s ON true
                 JOIN cds_quote q ON q.security_id = p.security_id AND q.as_of = :asOf
@@ -215,7 +244,8 @@ final class CreditRiskRunEngine {
                 ORDER BY p.position_id, q.tenor_years
                 """).param("asOf", asOf).param("book", book)
                 .query((rs, n) -> new RawPosition(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getDouble(4), rs.getDouble(5), rs.getString(6), rs.getDouble(7), rs.getDouble(8))).list();
+                        rs.getDouble(4), rs.getDouble(5), rs.getString(6), rs.getString(7),
+                        rs.getDouble(8), rs.getDouble(9))).list();
         Map<String, List<RawPosition>> grouped = new TreeMap<>();
         raw.forEach(p -> grouped.computeIfAbsent(p.securityId(), k -> new ArrayList<>()).add(p));
         List<BookPosition> positions = new ArrayList<>();
@@ -227,8 +257,8 @@ final class CreditRiskRunEngine {
             for (RawPosition p : group) {
                 CdsPosition position = new CdsPosition("BUYER".equals(p.side()) ? CdsSide.BUYER : CdsSide.SELLER,
                         p.notional(), p.couponBp() / 10000.0, p.tenor());
-                positions.add(new BookPosition(p.positionId(), p.securityId(), bucket, quotes, position, curve,
-                        pricer.mtm(curve, position), pricer.cs01Bucketed(quotes, position)));
+                positions.add(new BookPosition(p.positionId(), p.securityId(), p.securityName(), bucket,
+                        quotes, position, curve, pricer.mtm(curve, position), pricer.cs01Bucketed(quotes, position)));
             }
         }
         positions.sort(Comparator.comparing(BookPosition::positionId));
@@ -299,9 +329,14 @@ final class CreditRiskRunEngine {
         out.add(new RunResult(positionId, measure, bucket, value, MeasureUnits.unitFor(measure, currency)));
     }
 
+    record PositionMeasure(String positionId, String securityId, String securityName, String bucket, double tenorYears,
+                           double cs01, double jtdLoss, double notional) {}
+    record BookMeasures(List<PositionMeasure> positions, Map<String, String> securityNames,
+                        Map<String, Double> jtdLossesByName, double igCs01, double hyCs01,
+                        double grossNotional, int positionCount) {}
     private record RawPosition(String positionId, String securityId, String side, double notional,
-                               double couponBp, String rating, double tenor, double spreadBp) {}
-    private record BookPosition(String positionId, String securityId, String bucket, List<CdsQuote> quotes,
+                               double couponBp, String securityName, String rating, double tenor, double spreadBp) {}
+    private record BookPosition(String positionId, String securityId, String securityName, String bucket, List<CdsQuote> quotes,
                                 CdsPosition position, HazardCurve baseCurve, double baseMtm,
                                 Map<Double, Double> cs01) {}
     private record Level(LocalDate date, double oasBp) {}

@@ -1,0 +1,9 @@
+# Synthetic limits for a personal demo book – not a real risk appetite.
+version: limits-v0.1-synthetic
+books:
+  SYNTHETIC-CDS:
+    var_limit: 1400000
+    es_limit: 1750000
+    hy_cs01_limit: 45000
+    ig_cs01_limit: 795000
+    jtd_single_name_limit: 6000000

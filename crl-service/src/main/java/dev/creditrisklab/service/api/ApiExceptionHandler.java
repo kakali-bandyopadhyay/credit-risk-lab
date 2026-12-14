@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import dev.creditrisklab.core.cds.HazardOutOfRangeException;
 import dev.creditrisklab.core.math.NonConvergenceException;
 import dev.creditrisklab.service.runs.RunService;
+import dev.creditrisklab.service.runs.LimitsService;
 import java.net.URI;
 
 @RestControllerAdvice
@@ -108,5 +109,13 @@ public class ApiExceptionHandler {
         problem.setType(URI.create("urn:crl:problem:not-implemented"));
         problem.setProperty("kind", exception.kind());
         return problem;
+    }
+
+    @ExceptionHandler(LimitsService.MissingVarRunException.class)
+    ProblemDetail handleMissingVarRun(LimitsService.MissingVarRunException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setTitle("VaR run unavailable"); problem.setType(URI.create("urn:crl:problem:var-run-unavailable"));
+        problem.setProperty("runId", exception.runId); problem.setProperty("status", exception.status);
+        problem.setProperty("hint", "submit POST /api/v1/var/runs first"); return problem;
     }
 }

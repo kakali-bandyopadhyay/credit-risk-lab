@@ -1,0 +1,7 @@
+version: test-missing
+books:
+  TEST:
+    var_limit: 100
+    es_limit: 200
+    hy_cs01_limit: 3
+    ig_cs01_limit: 4

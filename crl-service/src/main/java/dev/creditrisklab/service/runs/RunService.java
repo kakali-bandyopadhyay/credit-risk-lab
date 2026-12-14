@@ -122,6 +122,17 @@ public class RunService {
         return view(row, false);
     }
 
+    /** Uses the same input canonicalisation and digest as POST /api/v1/{kind}/runs. */
+    public String canonicalRunId(String kind, JsonNode request) {
+        return sha256(canonical(kind, request));
+    }
+
+    /** Returns the current run view without translating a missing id into HTTP 404. */
+    public RunView findRun(String id) {
+        RunRow row = find(id);
+        return row == null ? null : view(row, false);
+    }
+
     private RunView takeover(RunRow row, RunHandler handler) {
         acquireSlot();
         Integer attempt;

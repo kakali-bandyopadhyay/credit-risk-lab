@@ -1,0 +1,8 @@
+version: test-limits-v1
+books:
+  TEST:
+    var_limit: 100
+    es_limit: 200
+    hy_cs01_limit: 0.1
+    ig_cs01_limit: 0.1
+    jtd_single_name_limit: 1

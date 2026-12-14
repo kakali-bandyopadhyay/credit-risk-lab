@@ -34,4 +34,14 @@ class MeasureUnitsTest {
         assertThat(MeasureUnits.unitFor("VAR_99", currency)).isEqualTo("EUR");
         assertThat(MeasureUnits.unitFor("VAR_CONTRIBUTION", currency)).isEqualTo("EUR");
     }
+
+    @Test
+    void s42ResponseUnitsStayInsideTheClosedVocabulary() {
+        var currency = new BookCurrency("USD");
+        List<String> responseUnits = List.of(
+                currency.code(), currency.perBasisPoint(), "count", "years", "bp", "decimal_rate",
+                "annuity_factor", "per_year", "probability", "statistic", "code");
+        assertThat(responseUnits).allSatisfy(unit -> assertThat(MeasureUnits.isKnownUnit(unit, currency)).isTrue());
+        assertThat(MeasureUnits.isKnownUnit("milliseconds", currency)).isFalse();
+    }
 }
