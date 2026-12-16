@@ -75,6 +75,10 @@ class CreditRiskRunIntegrationTest {
 
     @Test void headlineVarIsIndependentOfBacktestLength() throws Exception {
         seed("TEST", 760, null, null, false);
+        for (int daysAgo : List.of(700, 690, 680, 670, 660, 650)) {
+            jdbc.sql("UPDATE spread_history SET oas_bp = oas_bp + 2000 WHERE date = :date")
+                    .param("date", AS_OF.minusDays(daysAgo)).update();
+        }
         RunService service = service(4);
         try {
             var noBacktest = service.submit("var", mapper.readTree(
@@ -85,8 +89,32 @@ class CreditRiskRunIntegrationTest {
             var withBacktestDone = await(service, withBacktest.view().runId());
             assertThat(noBacktestDone.status()).isEqualTo("SUCCEEDED");
             assertThat(withBacktestDone.status()).isEqualTo("SUCCEEDED");
-            assertThat(value(noBacktestDone.results(), "VAR_99", "ALL"))
-                    .isEqualTo(value(withBacktestDone.results(), "VAR_99", "ALL"));
+            var scenarioLosses = withBacktestDone.results().stream()
+                    .filter(r -> r.measure().equals("SCENARIO_LOSS"))
+                    .sorted(java.util.Comparator.comparing(RunModels.RunResult::bucket)).toList();
+            assertThat(scenarioLosses).hasSize(750);
+            double[] latest = scenarioLosses.subList(250, 750).stream()
+                    .mapToDouble(RunModels.RunResult::value).toArray();
+            double[] oldest = scenarioLosses.subList(0, 500).stream()
+                    .mapToDouble(RunModels.RunResult::value).toArray();
+            double expectedVar = dev.creditrisklab.core.var.HistoricalSimulation.valueAtRisk(latest, .99);
+            double expectedEs975 = dev.creditrisklab.core.var.HistoricalSimulation.expectedShortfall(latest, .975);
+            double expectedEs99 = dev.creditrisklab.core.var.HistoricalSimulation.expectedShortfall(latest, .99);
+            for (String measure : List.of("VAR_99", "ES_975", "ES_99")) {
+                double noBacktestValue = value(noBacktestDone.results(), measure, "ALL");
+                double withBacktestValue = value(withBacktestDone.results(), measure, "ALL");
+                assertThat(noBacktestValue).isCloseTo(withBacktestValue,
+                        org.assertj.core.data.Offset.offset(1e-7));
+                double expected = switch (measure) {
+                    case "VAR_99" -> expectedVar;
+                    case "ES_975" -> expectedEs975;
+                    default -> expectedEs99;
+                };
+                assertThat(withBacktestValue).isCloseTo(expected,
+                        org.assertj.core.data.Offset.offset(1e-7));
+            }
+            double oldestVar = dev.creditrisklab.core.var.HistoricalSimulation.valueAtRisk(oldest, .99);
+            assertThat(Math.abs(oldestVar - expectedVar)).isGreaterThan(1.0);
         } finally { service.shutdown(); }
     }
 

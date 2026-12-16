@@ -272,17 +272,6 @@ def rescore(eval_id):
     superseded_marker = "## Superseded (scorer v1)\n"
     if superseded_marker in old_markdown:
         old_markdown = old_markdown.split(superseded_marker, 1)[1]
-    old_markdown = old_markdown.replace(
-        "no case or prompt change.",
-        "no prompt or cases.yaml change. The case builder changed after the run: JTD contribution rows are now labelled "
-        "POS-xxx (the model saw SEC-xxx). Both labels are accepted, so the scores are unaffected.")
-    old_markdown = old_markdown.replace("First pass grounded", "First pass accepted")
-    old_markdown = old_markdown.replace(
-        "| already_proposed | Already proposed | ALREADY_PROPOSED:1 | True | None | None | 0 | 0/1 |",
-        "| already_proposed | Already proposed | ALREADY_PROPOSED:1 | True | None | None | 0 | 0/0 |")
-    old_markdown = old_markdown.replace(
-        "| Already proposed | 3/3 | unscored | unscored | 0 | 0/3 |",
-        "| Already proposed | 3/3 | unscored | unscored | 0 | 0/0 |")
     note = ("# Scorer fix2 (16 Dec)\n\nProposal/breach alignment, computed expected drivers, direction rules from "
             "CdsPricer sign convention. Same raw outputs, no new model calls, no prompt or cases.yaml change. "
             "The case builder changed after the run: JTD contribution rows are now labelled POS-xxx "
