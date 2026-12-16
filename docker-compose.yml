@@ -33,6 +33,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-credit_risk_lab}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      CRL_AGENT_TOKEN: ${CRL_AGENT_TOKEN:-}
+      CRL_APPROVER_TOKEN: ${CRL_APPROVER_TOKEN:-}
     ports:
       - "${SERVICE_PORT:-8080}:8080"
     depends_on:

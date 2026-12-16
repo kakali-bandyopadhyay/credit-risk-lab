@@ -33,7 +33,7 @@ python pipelines/load_pg.py
 
 To start the local service stack directly, use `docker compose up --build`.
 
-Run the recommend-only agent from the `agent\` directory with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` after setting the variables described in [agent/README.md](agent/README.md). Add `--dry-run` to avoid posting proposals.
+Install the agent requirements with `python -m pip install -r agent/requirements.txt`. Run the recommend-only agent from the `agent\` directory with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` after setting the variables described in [agent/README.md](agent/README.md). Add `--dry-run` to avoid posting proposals.
 
 ## Verification
 
