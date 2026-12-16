@@ -137,14 +137,24 @@ def test_independent_kupiec_crosscheck_recomputes_rolling_var_from_losses():
     result = crosscheck(losses)
     assert tail_count(500, .99) == 5
     assert tail_count(500, .975) == 13
-    assert value_at_risk(losses[-750:-250], .99) == 495.0
-    assert expected_shortfall(losses[-750:-250], .975) == pytest.approx(493.0)
+    assert value_at_risk(losses[-500:], .99) == 495.0
+    assert expected_shortfall(losses[-500:], .975) == pytest.approx(493.0)
     assert result["VaR_99"] == 495.0
     assert result["ES_975"] == pytest.approx(493.0)
     assert result["ES_99"] == 497.0
     assert result["exceptions"] == 0
     assert result["LR"] == pytest.approx(5.025167926750726)
     assert 0 < result["p_value"] < 1
+
+
+def test_portfolio_window_uses_latest_losses():
+    losses = [float(i) for i in range(750)]
+    result = crosscheck(losses)
+    assert value_at_risk(losses[-500:], .99) == 745.0
+    assert value_at_risk(losses[:500], .99) == 495.0
+    assert result["VaR_99"] == 745.0
+    assert result["ES_975"] == pytest.approx(743.0)
+    assert result["ES_99"] == 747.0
 
 
 def test_committed_full_book_export_matches_independent_python_oracle():

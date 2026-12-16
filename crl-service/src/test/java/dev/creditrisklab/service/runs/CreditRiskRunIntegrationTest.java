@@ -73,6 +73,23 @@ class CreditRiskRunIntegrationTest {
         } finally { service.shutdown(); }
     }
 
+    @Test void headlineVarIsIndependentOfBacktestLength() throws Exception {
+        seed("TEST", 760, null, null, false);
+        RunService service = service(4);
+        try {
+            var noBacktest = service.submit("var", mapper.readTree(
+                    "{\"asOf\":\"2026-12-03\",\"book\":\"TEST\",\"window\":500,\"backtestDays\":0}"), false);
+            var withBacktest = service.submit("var", mapper.readTree(
+                    "{\"asOf\":\"2026-12-03\",\"book\":\"TEST\",\"window\":500,\"backtestDays\":250}"), false);
+            var noBacktestDone = await(service, noBacktest.view().runId());
+            var withBacktestDone = await(service, withBacktest.view().runId());
+            assertThat(noBacktestDone.status()).isEqualTo("SUCCEEDED");
+            assertThat(withBacktestDone.status()).isEqualTo("SUCCEEDED");
+            assertThat(value(noBacktestDone.results(), "VAR_99", "ALL"))
+                    .isEqualTo(value(withBacktestDone.results(), "VAR_99", "ALL"));
+        } finally { service.shutdown(); }
+    }
+
     @Test void workerCountsProduceBitIdenticalRows() throws Exception {
         seed("WORKER_ONE", 760, null, null, false);
         seed("WORKER_FOUR", 760, null, null, false, false);

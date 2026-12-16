@@ -46,7 +46,7 @@ def crosscheck(losses: list[float], window: int = 500, backtest_days: int = 250)
         raise ValueError(f"insufficient losses: found {len(losses)}, need {window + backtest_days}")
     if not all(math.isfinite(loss) for loss in losses):
         raise ValueError("losses must be finite")
-    portfolio_window = losses[-(window + backtest_days) : -backtest_days or None]
+    portfolio_window = losses[-window:]
     exceptions = 0
     for offset in range(backtest_days):
         end = len(losses) - backtest_days + offset

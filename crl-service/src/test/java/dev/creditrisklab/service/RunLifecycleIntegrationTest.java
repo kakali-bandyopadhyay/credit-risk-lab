@@ -412,7 +412,7 @@ class RunLifecycleIntegrationTest {
     private String canonicalRunInput(String kind, String request) throws Exception {
         var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
         var root = mapper.createObjectNode();
-        root.put("kind", kind); root.put("modelVersion", "credit-risk-lab-v0.1");
+        root.put("kind", kind); root.put("modelVersion", "credit-risk-lab-v0.2");
         root.set("request", mapper.readTree(request));
         return mapper.writeValueAsString(root);
     }

@@ -140,6 +140,22 @@ class FullBookGuardIntegrationTest {
             double var99 = value(done.results(), "VAR_99", "ALL");
             double es975 = value(done.results(), "ES_975", "ALL");
             double es99 = value(done.results(), "ES_99", "ALL");
+            double[] latest = losses.subList(250, 750).stream().mapToDouble(RunModels.RunResult::value).toArray();
+            double[] oldest = losses.subList(0, 500).stream().mapToDouble(RunModels.RunResult::value).toArray();
+            assertThat(dev.creditrisklab.core.var.HistoricalSimulation.valueAtRisk(oldest, .99))
+                    .isNotEqualTo(dev.creditrisklab.core.var.HistoricalSimulation.valueAtRisk(latest, .99));
+            assertThat(var99).isCloseTo(dev.creditrisklab.core.var.HistoricalSimulation.valueAtRisk(latest, .99),
+                    org.assertj.core.data.Offset.offset(1e-7));
+            assertThat(es975).isCloseTo(dev.creditrisklab.core.var.HistoricalSimulation.expectedShortfall(latest, .975),
+                    org.assertj.core.data.Offset.offset(1e-7));
+            assertThat(es99).isCloseTo(dev.creditrisklab.core.var.HistoricalSimulation.expectedShortfall(latest, .99),
+                    org.assertj.core.data.Offset.offset(1e-7));
+            var expectedVarDate = losses.subList(250, 750).stream()
+                    .sorted(java.util.Comparator.comparingDouble(RunModels.RunResult::value).reversed()
+                            .thenComparing(RunModels.RunResult::bucket))
+                    .skip(dev.creditrisklab.core.var.HistoricalSimulation.tailCount(500, .99) - 1L)
+                    .findFirst().orElseThrow().bucket();
+            assertThat(expectedVarDate).isEqualTo("2025-04-16");
             String csv = exportCsv(losses);
             String expected = String.format(Locale.ROOT,
                     "{\"VaR_99\":%.12f,\"ES_975\":%.12f,\"ES_99\":%.12f,\"exceptions\":%.0f,\"LR\":%.12f,\"p_value\":%.12f}%n",

@@ -36,7 +36,7 @@ import static dev.creditrisklab.service.runs.RunModels.*;
 
 @Service
 public class RunService {
-    private static final String MODEL_VERSION = "credit-risk-lab-v0.1";
+    private static final String MODEL_VERSION = "credit-risk-lab-v0.2";
     private final JdbcClient jdbc;
     private final JsonMapper mapper;
     private final TransactionTemplate transaction;

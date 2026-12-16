@@ -85,8 +85,8 @@ final class CreditRiskRunEngine {
         double[] losses = daily.stream().mapToDouble(Daily::loss).toArray();
         double[] sensitivityLosses = daily.stream().mapToDouble(Daily::sensitivityLoss).toArray();
         // Scenario losses are date-ascending; the estimator operates on the most recent configured window.
-        double[] varWindow = tail(losses, backtestDays, window);
-        double[] sensWindow = tail(sensitivityLosses, backtestDays, window);
+        double[] varWindow = tail(losses, window);
+        double[] sensWindow = tail(sensitivityLosses, window);
         double var99 = HistoricalSimulation.valueAtRisk(varWindow, .99);
         double es975 = HistoricalSimulation.expectedShortfall(varWindow, .975);
         double es99 = HistoricalSimulation.expectedShortfall(varWindow, .99);
@@ -130,8 +130,8 @@ final class CreditRiskRunEngine {
         }
 
         // The first descending-sort VaR observation wins ties by earlier date.
-        int start = n - backtestDays - window;
-        List<Daily> ordered = new ArrayList<>(daily.subList(start, n - backtestDays));
+        int start = n - window;
+        List<Daily> ordered = new ArrayList<>(daily.subList(start, n));
         ordered.sort(Comparator.comparingDouble(Daily::loss).reversed().thenComparing(Daily::date));
         Daily varDay = ordered.get(HistoricalSimulation.tailCount(window, .99) - 1);
         double contributionSum = 0.0;
@@ -299,9 +299,9 @@ final class CreditRiskRunEngine {
         return out;
     }
 
-    private static double[] tail(double[] values, int skipTail, int length) {
+    private static double[] tail(double[] values, int length) {
         double[] result = new double[length];
-        System.arraycopy(values, values.length - skipTail - length, result, 0, length);
+        System.arraycopy(values, values.length - length, result, 0, length);
         return result;
     }
 

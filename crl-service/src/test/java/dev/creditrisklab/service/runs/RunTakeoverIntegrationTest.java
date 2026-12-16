@@ -142,7 +142,7 @@ class RunTakeoverIntegrationTest {
         String id = sha256(canonical);
         jdbc.update("""
                 INSERT INTO run (run_id,kind,canonical_input,model_version,status,attempt,started_at,heartbeat_at)
-                VALUES (?, 'var', CAST(? AS jsonb), 'credit-risk-lab-v0.1', 'RUNNING', 1,
+                VALUES (?, 'var', CAST(? AS jsonb), 'credit-risk-lab-v0.2', 'RUNNING', 1,
                         now()-interval '5 minutes', now()-interval '5 seconds')
                 """, id, canonical);
         postRun(body).andExpect(status().isAccepted()).andExpect(jsonPath("$.runId").value(id));
@@ -160,7 +160,7 @@ class RunTakeoverIntegrationTest {
         var mapper = JsonMapper.builder().build();
         var root = mapper.createObjectNode();
         root.put("kind", kind);
-        root.put("modelVersion", "credit-risk-lab-v0.1");
+        root.put("modelVersion", "credit-risk-lab-v0.2");
         root.set("request", mapper.readTree(request));
         return mapper.writeValueAsString(root);
     }
