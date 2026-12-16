@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-03",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "breach_explainer_v4:96f7684f8072",
+  "runs": [
+    {
+      "breaches": [
+        { "measure": "VAR_99", "name": "BOOK", "status": "PROPOSED", "steps": 3, "tokens": { "input": 13110, "output": 1582 }, "latency_ms": 9545 },
+        { "measure": "HY_CS01", "name": "HY", "status": "FLAGGED", "steps": 3, "tokens": { "input": 21853, "output": 1737 }, "latency_ms": 10405 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-084", "status": "FLAGGED", "steps": 3, "tokens": { "input": 14358, "output": 1708 }, "latency_ms": 9153 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-086", "status": "FLAGGED", "steps": 3, "tokens": { "input": 14205, "output": 1736 }, "latency_ms": 9577 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-092", "status": "PROPOSED", "steps": 3, "tokens": { "input": 14189, "output": 1657 }, "latency_ms": 8967 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-117", "status": "PROPOSED", "steps": 2, "tokens": { "input": 8562, "output": 963 }, "latency_ms": 5889 }
+      ],
+      "totals": { "breaches": 6, "proposed": 3, "flagged": 3, "steps": 17, "input_tokens": 86277, "output_tokens": 9383, "latency_ms": 53536 },
+      "estimated_cost_usd": 0.0133192
+    },
+    {
+      "breaches": [
+        { "measure": "VAR_99", "name": "BOOK", "status": "ALREADY_PROPOSED", "steps": 0, "tokens": { "input": 0, "output": 0 }, "latency_ms": 0 },
+        { "measure": "HY_CS01", "name": "HY", "status": "PROPOSED", "steps": 3, "tokens": { "input": 24559, "output": 1772 }, "latency_ms": 10358 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-084", "status": "PROPOSED", "steps": 2, "tokens": { "input": 9863, "output": 957 }, "latency_ms": 5280 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-086", "status": "PROPOSED", "steps": 3, "tokens": { "input": 19477, "output": 1522 }, "latency_ms": 8373 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-092", "status": "ALREADY_PROPOSED", "steps": 0, "tokens": { "input": 0, "output": 0 }, "latency_ms": 0 },
+        { "measure": "JTD_SINGLE_NAME", "name": "SEC-117", "status": "ALREADY_PROPOSED", "steps": 0, "tokens": { "input": 0, "output": 0 }, "latency_ms": 0 }
+      ],
+      "totals": { "breaches": 6, "already_proposed": 3, "proposed": 3, "model_calls_for_already_proposed": 0, "steps": 8, "input_tokens": 53899, "output_tokens": 4251, "latency_ms": 24011 },
+      "estimated_cost_usd": 0.0075154
+    }
+  ],
+  "totals": { "model_calls": 25, "input_tokens": 140176, "output_tokens": 13634, "latency_ms": 77547, "estimated_cost_usd": 0.0208346 }
+}

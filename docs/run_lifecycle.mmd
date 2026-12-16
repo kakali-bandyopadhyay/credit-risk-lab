@@ -1,0 +1,12 @@
+stateDiagram-v2
+  [*] --> QUEUED: accepted / attempt 1
+  QUEUED --> RUNNING: worker claims run
+  QUEUED --> FAILED: queue wait limit
+  RUNNING --> SUCCEEDED: fenced completion
+  RUNNING --> FAILED: fenced failure or runtime limit
+  RUNNING --> RUNNING: "lease expiry / re-claim, attempt + 1"
+  note right of RUNNING
+    Writes and heartbeats from an older attempt are fenced.
+  end note
+  SUCCEEDED --> [*]
+  FAILED --> [*]

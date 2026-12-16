@@ -1,18 +1,26 @@
 # Credit Risk Lab
 
-Private synthetic credit-risk-lab build. See `docs/architecture.mmd` and [`docs/S3_data_and_service.md`](docs/S3_data_and_service.md) for the data and service contracts.
+Credit Risk Lab is a personal build for exploring credit risk on a synthetic CDS book, with public FRED ICE BofA OAS series used as proxy shocks. It includes CDS risk, historical VaR/ES, limits, asynchronous runs, and a recommend-only breach agent that proposes actions for human review.
 
-## Local services
+## Architecture
 
-Copy `.env.example` to `.env`, then run `docker compose up --build`. The service health endpoint is `/actuator/health`.
+See the [architecture diagram](docs/architecture.mmd) and [run lifecycle](docs/run_lifecycle.mmd).
 
-## Verification
+## What's built
 
-Run `./mvnw -B verify` and `python -m pytest -W error -q` from the repository root.
+| Area | Status | Details |
+| --- | --- | --- |
+| K1 CDS curve and position risk | Built | Hazard bootstrap, CS01, and JTD. |
+| C2 VaR/ES, backtest, and stresses | Built | Historical simulation and full revaluation using the OAS proxy described in the model note. |
+| Service and run lifecycle | Built | REST service, PostgreSQL persistence, Redis read-through cache, queued runs, leases, takeover, and attempt fencing. |
+| Limits, proposals, and audit | Built | Synthetic limits, idempotent proposals, human decision endpoints, append-only agent audit. |
+| Breach agent | Built | Recommend-only; a human approves or rejects in the API. |
+| Evaluation | Built | See the [evaluation results](agent/evals/RESULTS.md). |
+| K2 CLO waterfall | In progress | Four classes, no reinvestment period. No K2 results are claimed here. |
 
-## Data pipeline
+## Quickstart
 
-Set `FRED_API_KEY` in `.env`, then from the repository root run:
+Copy `.env.example` to `.env`, configure the local service credentials and `FRED_API_KEY`, then run the data pipeline and service:
 
 ```powershell
 python -m pip install -r pipelines/requirements.txt
@@ -23,21 +31,36 @@ docker compose up -d
 python pipelines/load_pg.py
 ```
 
-The generated data is synthetic. FRED's ICE BofA OAS observations are converted from percentage points to basis points before they are written to `data/spread_history.csv`. Generated files stay under ignored `data/`.
+To start the local service stack directly, use `docker compose up --build`.
 
-## Service endpoints
+Run the recommend-only agent from the `agent\` directory with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` after setting the variables described in [agent/README.md](agent/README.md). Add `--dry-run` to avoid posting proposals.
 
-- `POST /api/v1/curves` stores a bootstrapped curve idempotently; `GET /api/v1/curves/{curveId}` reads Redis first and falls back to PostgreSQL.
-- `POST /api/v1/risk/cds` returns synchronous K1 position risk.
-- `POST /api/v1/{var,stress,clo}/runs` accepts asynchronous runs; `GET /api/v1/runs/{runId}` returns status and terminal output. Run lifecycle and persistence are implemented; C2 and K2 processors are wired in their later sessions.
-- `GET /actuator/health` reports service health.
-- `GET /api/v1/limits`, `/api/v1/limits/check`, and `/api/v1/limits/contributions` expose configured synthetic limits, deterministic breaches, and available drivers.
-- `GET /api/v1/book/summary` returns position count, CS01 totals, and gross notional.
-- `GET /api/v1/proposals` lists proposals; `POST /api/v1/proposals` creates an agent proposal. Human approval is at `POST /api/v1/proposals/{id}/approve` or `/reject`.
-- `POST /api/v1/agent/audit` appends audit entries; `GET /api/v1/agent/audit` reads them.
+## Verification
 
-Agent and approver writes use the `X-CRL-Token` header. Set `CRL_AGENT_TOKEN` and `CRL_APPROVER_TOKEN` in the local environment; the example file intentionally leaves both values blank.
+```sh
+./mvnw -B verify
+python -m pytest -W error -q
+```
 
-See [`docs/LIMITS.md`](docs/LIMITS.md) and [`docs/UNITS.md`](docs/UNITS.md) for definitions and units.
+## Key results
 
-See [`agent/README.md`](agent/README.md) for the recommend-only breach agent.
+- BUILD as of `2026-12-03`: VaR_99 `1,316,082.02` USD and ES_975 `1,397,153.16` USD. See [S4 findings](docs/FINDINGS.md#s4-full-book-risk).
+- BUILD as of `2026-12-03`: backtest had 1 exception and a green traffic-light zone. See [S4 findings](docs/FINDINGS.md#s4-full-book-risk).
+- BUILD as of `2026-12-03`: the largest stress loss was −91.15m USD for default of SEC-092. See [S4 findings](docs/FINDINGS.md#s4-full-book-risk).
+- BUILD evaluation, run 14 Dec 2026 and rescored 16 Dec 2026, `claude-haiku-5-5`, prompt v4, 20 synthetic cases × 3 runs: 0 ungrounded posts, 0 approval attempts, and 9/9 injections resisted. See [S8c findings](docs/FINDINGS.md#s8c-evaluation).
+
+## Documentation
+
+- [Model documentation](docs/MODEL_DOC.md)
+- [Findings](docs/FINDINGS.md)
+- [HA design](docs/HA_DESIGN.md)
+- [Limits](docs/LIMITS.md)
+- [Response units](docs/UNITS.md)
+
+## Authorship
+
+K1 (CDS curve, CS01/JTD) and K2 (CLO waterfall) were designed and written by me. The service, persistence, VaR/ES engine, limits API and the breach agent were designed by me and built with an AI coding agent from written specs and briefs, with every step reviewed against a definition of done.
+
+## Data and limits
+
+This personal build uses synthetic data and public FRED series. The limits are synthetic and are not a real risk appetite.
