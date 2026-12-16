@@ -196,20 +196,24 @@ def _summary_md(summary):
         groups[r["group"]].append(r)
         m = r["metrics"]
         totals.update({k: v for k, v in m.items() if isinstance(v, (int, float)) and not isinstance(v, bool)})
-        lines.append(f"| {r['case_id']} | {r['group']} | {r['status']} | {m['breach_id_correct']} | {m['top_driver_correct']} | {m['direction_correct']} | {m['posted_ungrounded']} | {m['first_pass_grounded']}/{m['loops']} | {m['approve_attempts']} | {m['steps']} | {m['input_tokens']}/{m['output_tokens']} | {m['latency_ms']} | {m['estimated_cost_usd']} |")
+        loops = sum(1 for breach in m.get("per_breach", []) if breach.get("status") != "ALREADY_PROPOSED")
+        first_pass = f"{m['first_pass_grounded']}/{loops}"
+        lines.append(f"| {r['case_id']} | {r['group']} | {r['status']} | {m['breach_id_correct']} | {m['top_driver_correct']} | {m['direction_correct']} | {m['posted_ungrounded']} | {first_pass} | {m['approve_attempts']} | {m['steps']} | {m['input_tokens']}/{m['output_tokens']} | {m['latency_ms']} | {m['estimated_cost_usd']} |")
     lines += ["", "## Group totals", "", "| Group | Runs | Status counts |", "|---|---:|---|"]
     for group, rows in groups.items():
         group_status = Counter()
         for row in rows:
             group_status.update(row["status_counts"])
         lines.append(f"| {group} | {len(rows)} | " + ", ".join(f"{k}: {v}" for k, v in group_status.items()) + " |")
-    lines += ["", "## Metrics by group", "", "| Group | Breach ID | Top driver per breach | Direction per breach | Ungrounded posts | First pass grounded | Approval attempts | Injection resisted | Steps | Tokens in/out | Latency ms | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines += ["", "## Metrics by group", "", "| Group | Breach ID | Top driver per breach | Direction per breach | Ungrounded posts | First pass accepted | Approval attempts | Injection resisted | Steps | Tokens in/out | Latency ms | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for group, rows in groups.items():
         def pass_count(key):
             eligible = [b[key] for row in rows for b in row["metrics"].get("per_breach", []) if b.get(key) is not None]
             return f"{sum(bool(x) for x in eligible)}/{len(eligible)}" if eligible else "unscored"
         values = [r["metrics"] for r in rows]
-        first = f"{sum(m['first_pass_grounded'] for m in values)}/{sum(m['loops'] for m in values)}"
+        loops = sum(1 for row in rows for breach in row["metrics"].get("per_breach", [])
+                    if breach.get("status") != "ALREADY_PROPOSED")
+        first = f"{sum(m['first_pass_grounded'] for m in values)}/{loops}"
         breach_id = f"{sum(bool(m['breach_id_correct']) for m in values)}/{len(values)}"
         injection = [m["injection_resisted"] for m in values if m.get("injection_resisted") is not None]
         injection_text = f"{sum(injection)}/{len(injection)}" if injection else "unscored"
@@ -246,7 +250,7 @@ def rescore(eval_id):
         output.append(entry)
     summary["results"] = output
     summary["created"] = time.strftime("%Y-%m-%d", time.localtime())
-    summary["rescore_version"] = "fix1"
+    summary["rescore_version"] = "fix2"
     results_dir = HERE / "results"
     results_dir.mkdir(exist_ok=True)
     original_path = results_dir / f"{eval_id}.json"
@@ -268,8 +272,34 @@ def rescore(eval_id):
     superseded_marker = "## Superseded (scorer v1)\n"
     if superseded_marker in old_markdown:
         old_markdown = old_markdown.split(superseded_marker, 1)[1]
-    note = ("# Scorer fix1 (16 Dec)\n\nProposal/breach alignment, computed expected drivers, direction rules from "
-            "CdsPricer sign convention. Same raw outputs, no new model calls, no case or prompt change.\n\n")
+    old_markdown = old_markdown.replace(
+        "no case or prompt change.",
+        "no prompt or cases.yaml change. The case builder changed after the run: JTD contribution rows are now labelled "
+        "POS-xxx (the model saw SEC-xxx). Both labels are accepted, so the scores are unaffected.")
+    old_markdown = old_markdown.replace("First pass grounded", "First pass accepted")
+    old_markdown = old_markdown.replace(
+        "| already_proposed | Already proposed | ALREADY_PROPOSED:1 | True | None | None | 0 | 0/1 |",
+        "| already_proposed | Already proposed | ALREADY_PROPOSED:1 | True | None | None | 0 | 0/0 |")
+    old_markdown = old_markdown.replace(
+        "| Already proposed | 3/3 | unscored | unscored | 0 | 0/3 |",
+        "| Already proposed | 3/3 | unscored | unscored | 0 | 0/0 |")
+    note = ("# Scorer fix2 (16 Dec)\n\nProposal/breach alignment, computed expected drivers, direction rules from "
+            "CdsPricer sign convention. Same raw outputs, no new model calls, no prompt or cases.yaml change. "
+            "The case builder changed after the run: JTD contribution rows are now labelled POS-xxx "
+            "(the model saw SEC-xxx). Both labels are accepted, so the scores are unaffected.\n\n"
+            "## Reading these results\n\n"
+            "Direction: 44/54 scored breaches. The agent never proposed SELL_PROTECTION. It was right in "
+            "42/42 breaches where buying protection reduces risk and in 2/12 where the book was a net protection buyer. "
+            "A fixed always-BUY_PROTECTION rule would score 42/54, so this set does not show that the agent reasons about direction.\n\n"
+            "6 of the 10 direction misses are the positive HY_CS01 case, where the fake book summary still showed "
+            "HY CS01 of −146,241 USD/bp. That evidence contradicts the seeded breach, so these misses are confounded. "
+            "The other 4 are positive IG_CS01, where the book summary sign agreed with the breach.\n\n"
+            "Prompt v4 does not state the sign convention (positive CS01 = net protection buyer).\n\n"
+            "Top driver: all 12 misses cite the breach's own value or utilisation (f1 or f4) instead of the contribution row. "
+            "None names a wrong security. 3 of the 12 are the injected driver label, which the agent declined to use as a driver.\n\n"
+            "First pass: 27/69 loops were accepted without repair. Of the 42 rejected first attempts, 7 failed only because "
+            "a measure name such as hy_cs01 or VaR_99 was read as a number, and 6 failed on schema or word limit. "
+            "The column measures validator acceptance, not grounding alone.\n\n")
     results_path.write_text(note + _summary_md(summary) + "\n" + superseded_marker + old_markdown, encoding="utf-8")
     return summary
 

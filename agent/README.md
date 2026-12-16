@@ -1,6 +1,6 @@
 # Recommend-only breach agent
 
-Run from the repository root with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` (or add `--dry-run`). Set `ANTHROPIC_API_KEY`, `CRL_AGENT_TOKEN`, `CRL_BASE_URL`, `CRL_AGENT_MODEL`, and `CRL_AGENT_POLL_TIMEOUT_S` in the root `.env`; defaults are `http://localhost:8080`, `claude-haiku-5-5`, and 600 seconds. The first run on a cold book can take several minutes; the agent waits for the deterministic VaR run.
+Run from the `agent` directory with `python -m crl_agent run --as-of 2026-12-03 --book SYNTHETIC-CDS` (or add `--dry-run`). Set `ANTHROPIC_API_KEY`, `CRL_AGENT_TOKEN`, `CRL_BASE_URL`, `CRL_AGENT_MODEL`, and `CRL_AGENT_POLL_TIMEOUT_S` in the repository root `.env`; defaults are `http://localhost:8080`, `claude-haiku-5-5`, and 600 seconds. The first run on a cold book can take several minutes; the agent waits for the deterministic VaR run.
 
 The service determines breaches before any model call. The model can read only allowlisted s4.2 endpoints and returns fact-keyed explanations. Code validates cited facts, target, notional, and tenor before a proposal is posted; each proposal attempt and its unrendered narrative are recorded in the run report. Every model/tool call is audited, and an audit failure prevents the proposal. No approve, reject, booking, or trading tool exists. The agent does not calculate what-if effects or approve a proposal.
 

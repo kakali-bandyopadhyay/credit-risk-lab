@@ -2860,7 +2860,7 @@
       }
     }
   ],
-  "rescore_version": "fix1",
+  "rescore_version": "fix2",
   "scorer_v1_comparison": {
     "JTD single-name": {
       "top_driver": "10/15",
