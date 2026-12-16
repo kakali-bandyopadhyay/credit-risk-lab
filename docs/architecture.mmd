@@ -4,13 +4,13 @@ flowchart LR
   P1 --> P2 --> PG[(PostgreSQL<br/>bitemporal security, position,<br/>cds_curve, spread_history, run, risk_result,<br/>proposal, agent_audit)]
   subgraph crl-service [crl-service – Spring Boot]
     API[REST /api/v1] --> CDS[K1 CDS curve + CS01/JTD]
-    API --> CLO["K2 CLO waterfall<br/>(in progress)"]
     API --> VAR[C2 VaR/ES + Kupiec + stresses]
     API --> LIM[Limits check]
     CDS <--> R[(Redis read-through cache)]
     VAR -- OAS-proxy shocks to CDS quotes --> CDS
     LIM --> PG
   end
+  CLO["K2 CLO waterfall<br/>(crl-core library, not in the API)"]
   PG <--> API
   R -. cache miss .-> PG
   AGENT["Separate Python process<br/>breach agent (recommend-only)"] -->|REST allowlist: GETs; POST var/runs; POST proposals; POST agent/audit| API

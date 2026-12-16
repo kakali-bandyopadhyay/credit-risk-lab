@@ -1,2 +1,2 @@
-/** CDS domain package reserved for Kakali's implementation. */
+/** CDS hazard-curve bootstrap and position pricing. */
 package dev.creditrisklab.core.cds;

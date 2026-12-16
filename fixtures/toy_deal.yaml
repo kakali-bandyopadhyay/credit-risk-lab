@@ -1,0 +1,16 @@
+name: TOY-K2
+rate3m: 0.04
+seniorFeeRate: 0.0015
+cccLimit: 0.075
+cccPrice: 0.70
+equityPar: "15000000.00"
+notes:
+  - {name: A, par: "70000000.00", spread: 0.015, ocTrigger: 1.30, icTrigger: 1.20}
+  - {name: B, par: "10000000.00", spread: 0.025, ocTrigger: 1.225, icTrigger: 1.10}
+  - {name: C, par: "5000000.00", spread: 0.04}
+pool:
+  - {id: L1, par: "40000000.00", rating: BB, spread: 0.03, maturityQuarter: 4}
+  - {id: L2, par: "30000000.00", rating: B, spread: 0.0375, maturityQuarter: 4}
+  - {id: L3, par: "20000000.00", rating: B, spread: 0.0375, maturityQuarter: 4}
+  - {id: L4, par: "5000000.00", rating: CCC, spread: 0.05, maturityQuarter: 4}
+  - {id: L5, par: "5000000.00", rating: CCC, spread: 0.05, maturityQuarter: 4}

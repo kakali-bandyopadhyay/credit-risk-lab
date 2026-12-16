@@ -1,6 +1,6 @@
 # K1 fixtures - built values vs the guide's reference numbers
 
-Deliverables: `W:\Projects\credit-risk-lab\fixtures\K1_fixtures.xlsx` and `...\fixtures\k1_expected.csv` (33 rows).
+Files: `fixtures/K1_fixtures.xlsx` and `fixtures/k1_expected.csv` (33 rows).
 
 Every number below was produced by the spreadsheet formulas in section 2 (recalculated with LibreOffice); the reference column is copied from the 'Claude's check' column of the guide. Nothing from the reference column is typed into the workbook.
 

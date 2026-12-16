@@ -44,9 +44,13 @@ The hypothetical stresses are: investment grade +100 bp / high yield +300 bp; in
 
 Synthetic measures, thresholds, comparison rules, and breach-id construction are documented in [LIMITS](LIMITS.md). CS01 is compared by absolute value; the signed figure remains visible. The single-name JTD threshold was selected against the synthetic book's distribution so the demo produces a small set of breaches; it is not an externally calibrated appetite.
 
-## K2 status
+## K2 CLO waterfall
 
-K2 is in progress. Its specified scope is a four-class CLO waterfall (A, B, C, and Equity) with no reinvestment period. No K2 results or tests are claimed.
+K2 projects a static loan pool quarterly and pays four classes (A, B, C, and Equity) with no reinvestment period. Interest pays the senior fee, A interest, the A coverage test, B interest, the B coverage test, C interest, then Equity. Principal pays A, B, C, then Equity in order.
+
+OC and IC ratios use end-of-period collateral plus principal proceeds and beginning-of-period class balances, so a quarter's result is fixed before any payment. An OC failure diverts interest up to the cure amount; an IC failure diverts all remaining interest at that step. Diversions are capped at the balance they repay. The CCC balance above 7.5% of the pool is carried at a price of 70.
+
+Limits: loans repay as bullets at maturity; annual default and prepayment rates are converted to constant quarterly rates; recoveries arrive in the default quarter; unpaid interest is reported but not deferred or capitalised; equity is assumed bought at par for the IRR. K2 is a library module and is not exposed through the REST API. Rules and fixtures are in [K2 fixtures and rules](K2_fixtures_check.md).
 
 ## Next model version
 

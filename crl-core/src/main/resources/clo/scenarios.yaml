@@ -1,0 +1,3 @@
+base:   {cdr: 0.02, cpr: 0.15, recovery: 0.65}
+stress: {cdr: 0.06, cpr: 0.10, recovery: 0.50}
+severe: {cdr: 0.10, cpr: 0.05, recovery: 0.40}

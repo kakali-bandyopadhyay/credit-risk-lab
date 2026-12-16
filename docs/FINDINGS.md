@@ -70,7 +70,15 @@ First pass: of the 42 rejected first attempts, 7 failed only because a measure n
 
 ## K2
 
-BUILD status as of `2026-12-16`: K2 is in progress. Scope is the spec's four-class waterfall for A, B, C, and Equity, with no reinvestment period. No results or test claims are included.
+BUILD on a synthetic 100m toy deal (five loans, 3M rate 4%, recovery 50%), as of 16 Dec 2026. The Java engine matches all 578 expected values in `fixtures/k2_expected.csv`.
+
+| Case | Setup | First breach | Interest diverted, Q2 (USD) | Equity principal loss | Equity IRR (annual) |
+| --- | --- | --- | ---: | ---: | ---: |
+| T1 | 5m CCC loan defaults in Q2 | B, Q2 | 408,163.27 | 13.95% | -1.60% |
+| T2 | 30m loan defaults in Q2 | A and B, Q2 | 312,500.00 | 91.83% | -91.14% |
+| T3 | CDR 6%, CPR 10% | None | 0.00 | 19.24% | -4.59% |
+
+Classes A, B, and C recover full principal in all three cases. In T2 the A-test failure takes all interest left after A, so B and C receive none in Q2. The workbook and the engine follow the same written rules, so the match shows a consistent implementation; it does not validate the model against market cash flows.
 
 ## Not built
 

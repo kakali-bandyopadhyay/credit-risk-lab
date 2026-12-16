@@ -1,2 +1,2 @@
-/** CLO domain package reserved for Kakali's implementation. */
+/** CLO collateral projection and cash waterfall model. */
 package dev.creditrisklab.core.clo;
