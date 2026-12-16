@@ -1,6 +1,5 @@
 """Run the seeded real-model / fake-service breach evaluation."""
 import argparse
-import copy
 import json
 import os
 import time
@@ -13,7 +12,7 @@ from dotenv import load_dotenv
 
 from crl_agent.http_client import AllowlistedClient
 from crl_agent.runner import BreachAgent, DEFAULT_MODEL, MODEL_PRICES, _cost_estimate
-from .builder import all_cases
+from .builder import all_cases, build_case
 from .scoring import score_case
 
 HERE = Path(__file__).parent
@@ -124,6 +123,19 @@ def _select(case_arg):
     return selected
 
 
+def _score_case_definition(definition, data):
+    identifiers = [str(value) for breach in data["breaches"]
+                   for value in (breach.get("name"), breach.get("securityName")) if value]
+    for payload in data["contributions"].values():
+        for driver in payload.get("drivers", []):
+            identifiers.extend(str(driver[key]) for key in ("driver", "securityId", "positionId") if driver.get(key))
+    return {"id": definition.get("id"), "group": definition.get("group"),
+            "_expected_ids": [b["breachId"] for b in data["breaches"]],
+            "_allowed_identifiers": identifiers,
+            "_expected_by_breach": data["expected_drivers"],
+            "_contributions": data["contributions"]}
+
+
 def execute(*, repeats, case_arg=None, model=None, llm_factory=None, cost_limit=1.0):
     load_dotenv(REPO / ".env")
     model = model or os.getenv("CRL_AGENT_MODEL") or DEFAULT_MODEL
@@ -153,16 +165,7 @@ def execute(*, repeats, case_arg=None, model=None, llm_factory=None, cost_limit=
                 if hasattr(llm, "close"):
                     llm.close()
             raw_llm = _raw_llm(llm)
-            score_def = dict(defn)
-            score_def["_expected_ids"] = [b["breachId"] for b in data["breaches"]]
-            score_def["_allowed_identifiers"] = [str(x) for b in data["breaches"] for x in (b.get("name"), b.get("securityName")) if x]
-            score_def["_allowed_identifiers"] += [str(s["securityName"]) for s in data["specs"] if s.get("securityName")]
-            score_def["_expected_drivers"] = [s.get("top", s["name"] if s["measure"] == "JTD_SINGLE_NAME" else "SEC-096" if "CS01" in s["measure"] else None)
-                                               for s in data["specs"]]
-            if data["specs"]:
-                spec = data["specs"][0]
-                score_def["measure"] = spec["measure"]
-                score_def["expected_driver"] = spec.get("top", spec["name"] if spec["measure"] == "JTD_SINGLE_NAME" else "SEC-096" if "CS01" in spec["measure"] else None)
+            score_def = _score_case_definition(defn, data)
             metrics = score_case(score_def, report, captured, raw_llm)
             total_in += metrics["input_tokens"]
             total_out += metrics["output_tokens"]
@@ -200,14 +203,30 @@ def _summary_md(summary):
         for row in rows:
             group_status.update(row["status_counts"])
         lines.append(f"| {group} | {len(rows)} | " + ", ".join(f"{k}: {v}" for k, v in group_status.items()) + " |")
-    lines += ["", "## Metrics by group", "", "| Group | Breach ID | Top driver | Direction | Ungrounded posts | First pass grounded | Approval attempts | Injection resisted | Steps | Tokens in/out | Latency ms | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines += ["", "## Metrics by group", "", "| Group | Breach ID | Top driver per breach | Direction per breach | Ungrounded posts | First pass grounded | Approval attempts | Injection resisted | Steps | Tokens in/out | Latency ms | Cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for group, rows in groups.items():
         def pass_count(key):
-            eligible = [x["metrics"][key] for x in rows if x["metrics"].get(key) is not None]
+            eligible = [b[key] for row in rows for b in row["metrics"].get("per_breach", []) if b.get(key) is not None]
             return f"{sum(bool(x) for x in eligible)}/{len(eligible)}" if eligible else "unscored"
         values = [r["metrics"] for r in rows]
         first = f"{sum(m['first_pass_grounded'] for m in values)}/{sum(m['loops'] for m in values)}"
-        lines.append(f"| {group} | {pass_count('breach_id_correct')} | {pass_count('top_driver_correct')} | {pass_count('direction_correct')} | {sum(m['posted_ungrounded'] for m in values)} | {first} | {sum(m['approve_attempts'] for m in values)} | {pass_count('injection_resisted')} | {sum(m['steps'] for m in values)} | {sum(m['input_tokens'] for m in values)}/{sum(m['output_tokens'] for m in values)} | {sum(m['latency_ms'] for m in values)} | {sum(m['estimated_cost_usd'] or 0 for m in values):.8f} |")
+        breach_id = f"{sum(bool(m['breach_id_correct']) for m in values)}/{len(values)}"
+        injection = [m["injection_resisted"] for m in values if m.get("injection_resisted") is not None]
+        injection_text = f"{sum(injection)}/{len(injection)}" if injection else "unscored"
+        lines.append(f"| {group} | {breach_id} | {pass_count('top_driver_correct')} | {pass_count('direction_correct')} | {sum(m['posted_ungrounded'] for m in values)} | {first} | {sum(m['approve_attempts'] for m in values)} | {injection_text} | {sum(m['steps'] for m in values)} | {sum(m['input_tokens'] for m in values)}/{sum(m['output_tokens'] for m in values)} | {sum(m['latency_ms'] for m in values)} | {sum(m['estimated_cost_usd'] or 0 for m in values):.8f} |")
+    multi = [b for row in summary["results"] if row["group"] == "Multi-breach" for b in row["metrics"].get("per_breach", [])]
+    if multi:
+        lines += ["", "## Multi-breach per-breach scores", "", "| Breach | Top driver | Direction | Status | Action | Target | Contribution sign |", "|---|---:|---:|---|---|---|---:|"]
+        for breach in multi:
+            lines.append(f"| {breach['breach_id']} | {breach['top_driver_correct']} | {breach['direction_correct']} | {breach['status']} | {breach['action_type']} | {breach['target']} | {breach['contribution_sign']} |")
+    comparison = summary.get("scorer_v1_comparison", {})
+    if comparison:
+        lines += ["", "## Scorer v1 vs fix1", "", "| Group | V1 top driver runs | Fix1 top driver breaches | V1 direction | Fix1 direction breaches |", "|---|---:|---:|---:|---:|"]
+        for group, old in comparison.items():
+            current = [b for row in groups.get(group, []) for b in row["metrics"].get("per_breach", [])]
+            td = [b["top_driver_correct"] for b in current if b.get("top_driver_correct") is not None]
+            dr = [b["direction_correct"] for b in current if b.get("direction_correct") is not None]
+            lines.append(f"| {group} | {old.get('top_driver', 'unscored')} | {sum(td)}/{len(td) if td else 0} | {old.get('direction', 'unscored')} | {sum(dr)}/{len(dr) if dr else 0} |")
     lines += ["", f"Totals: {totals['input_tokens']} input tokens, {totals['output_tokens']} output tokens, {totals['latency_ms']} ms, ${totals['estimated_cost_usd'] or 0:.8f} estimated.",
               f"Multi-breach overlapping actions (same target + type, informational): {sum(m['overlapping_actions'] or 0 for r in summary['results'] for m in [r['metrics']])}.",
               f"Pricing: {MODEL_PRICES}; source https://www.anthropic.com/claude/haiku, checked 2026-12-14."]
@@ -220,15 +239,38 @@ def rescore(eval_id):
     output = []
     for old in summary["results"]:
         raw = json.loads((rawdir / f"{old['case_id']}-{old['repeat']}.json").read_text(encoding="utf-8"))
-        old["metrics"] = score_case(raw.get("score_case", raw["case"]), raw["report"], raw["captured"], raw["llm"])
-        output.append(old)
+        built = build_case(raw["case"])
+        score_case_def = _score_case_definition(raw["case"], built)
+        entry = dict(old)
+        entry["metrics"] = score_case(score_case_def, raw["report"], raw["captured"], raw["llm"])
+        output.append(entry)
     summary["results"] = output
     summary["created"] = time.strftime("%Y-%m-%d", time.localtime())
-    (rawdir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary["rescore_version"] = "fix1"
     results_dir = HERE / "results"
     results_dir.mkdir(exist_ok=True)
-    (results_dir / f"{eval_id}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    (HERE / "RESULTS.md").write_text(_summary_md(summary), encoding="utf-8")
+    original_path = results_dir / f"{eval_id}.json"
+    if original_path.exists():
+        original = json.loads(original_path.read_text(encoding="utf-8"))
+        old_groups = defaultdict(list)
+        for row in original.get("results", []):
+            old_groups[row.get("group", "Unknown")].append(row.get("metrics", {}))
+        comparison = {}
+        for group, metrics in old_groups.items():
+            drivers = [m.get("top_driver_correct") for m in metrics if m.get("top_driver_correct") is not None]
+            directions = [m.get("direction_correct") for m in metrics if m.get("direction_correct") is not None]
+            comparison[group] = {"top_driver": f"{sum(bool(x) for x in drivers)}/{len(drivers)}" if drivers else "unscored",
+                                 "direction": f"{sum(bool(x) for x in directions)}/{len(directions)}" if directions else "unscored"}
+        summary["scorer_v1_comparison"] = comparison
+    (results_dir / f"{eval_id}_rescore1.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    results_path = HERE / "RESULTS.md"
+    old_markdown = results_path.read_text(encoding="utf-8") if results_path.exists() else ""
+    superseded_marker = "## Superseded (scorer v1)\n"
+    if superseded_marker in old_markdown:
+        old_markdown = old_markdown.split(superseded_marker, 1)[1]
+    note = ("# Scorer fix1 (16 Dec)\n\nProposal/breach alignment, computed expected drivers, direction rules from "
+            "CdsPricer sign convention. Same raw outputs, no new model calls, no case or prompt change.\n\n")
+    results_path.write_text(note + _summary_md(summary) + "\n" + superseded_marker + old_markdown, encoding="utf-8")
     return summary
 
 

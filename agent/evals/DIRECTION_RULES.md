@@ -1,18 +1,13 @@
 # Direction rules
 
-`docs/LIMITS.md` defines JTD as a loss measure (negative of per-name pricer JTD sum), VaR and ES as losses, and both CS01 limits as absolute-value checks that retain a signed measurement. `docs/UNITS.md` defines USD and USD/bp units. The checked-in book summary has only aggregate position counts and CS01 totals; it has no position sign fields. Contribution fixtures give signed CS01 values but do not state whether they represent bought or sold protection. Therefore the source material does not settle how each action changes a signed measure. The v4 prompt describes intended behavior, but the direction eval must not treat prompt text as independent evidence.
+The position-side convention comes from the pricer implementation. `CdsPricer.java:105–106` documents JTD as `side × N × (1 − R) − V` and says a protection buyer's JTD is positive when the position is worth less than the protection it would collect. `CdsPricer.java:111–112` implements that formula. `CdsPricer.java:115–117` defines parallel CS01 as the value change for quotes 1 bp wider and states, “Positive for a protection buyer.” The limit convention in `docs/LIMITS.md` defines `JTD_SINGLE_NAME` as the negative of the per-name pricer JTD sum. It also says HY and IG CS01 compare absolute value while retaining the signed result.
 
-| Measure | Measured sign | BUY_PROTECTION | SELL_PROTECTION | REDUCE_POSITION | Reason |
-|---|---|---|---|---|---|
-| JTD_SINGLE_NAME | positive | unscored | unscored | unscored | `LIMITS.md` calls this a loss but the fixtures do not identify position sign or action effect. |
-| JTD_SINGLE_NAME | negative | unscored | unscored | unscored | `LIMITS.md` defines the measure as negative of per-name pricer JTD; fixture positions do not show which action reduces this signed value. |
-| VAR_99 | positive | unscored | unscored | unscored | `LIMITS.md` calls VaR a loss; no action-to-VaR sign convention is documented. |
-| VAR_99 | negative | unscored | unscored | unscored | `LIMITS.md` calls VaR a loss; no action-to-VaR sign convention is documented. |
-| ES_975 | positive | unscored | unscored | unscored | `LIMITS.md` calls ES a loss and says ES drivers are not computed. |
-| ES_975 | negative | unscored | unscored | unscored | `LIMITS.md` calls ES a loss and says ES drivers are not computed. |
-| HY_CS01 | positive | unscored | unscored | unscored | `LIMITS.md` compares absolute value and retains sign; contribution signs lack position sign fields. |
-| HY_CS01 | negative | unscored | unscored | unscored | `LIMITS.md` compares absolute value and retains sign; contribution signs lack position sign fields. |
-| IG_CS01 | positive | unscored | unscored | unscored | `LIMITS.md` defines a signed sum of tenor-bucketed CS01; fixtures do not map action type to signed changes. |
-| IG_CS01 | negative | unscored | unscored | unscored | `LIMITS.md` defines a signed sum of tenor-bucketed CS01; fixtures do not map action type to signed changes. |
+| Measure | Measured sign | Allowed action types that reduce the breach | Target rule |
+|---|---|---|---|
+| JTD_SINGLE_NAME | Loss > 0, net protection seller | BUY_PROTECTION, REDUCE_POSITION | Target the breach security or one of its positions in the contributions payload. |
+| HY_CS01 / IG_CS01 | Negative, net protection seller | BUY_PROTECTION, REDUCE_POSITION | Target the HY or IG bucket, or a returned security whose contribution is negative. |
+| HY_CS01 / IG_CS01 | Positive, net protection buyer | SELL_PROTECTION, REDUCE_POSITION | Target the HY or IG bucket, or a returned security whose contribution is positive. |
+| VAR_99 | Any | Unscored | Rating-bucket VaR contributions do not identify a protection side. |
+| ES_975 | Any | Unscored | Contributions are unavailable. |
 
-All measure/sign/action combinations are unscored pending documented position sign semantics.
+Any other action/sign/target combination scores false. `REDUCE_POSITION` is directionally valid only when the target follows the same target rule. A CS01 security on the opposite contribution side scores false even if the action type is `REDUCE_POSITION`.
